@@ -1,19 +1,21 @@
-# Публичные репозитории, которые явно пишутся с Claude Code (подбор: research/public-repos.md).
+# Experiment configuration used for the published results (bugeval harness).
+# Paths to skills and CLAUDE.md files are relative to the harness repository; the files themselves are in method/claude_md and method/skills,
+# or linked in the top-level README for third-party skills.
 [experiment]
 name = "public-v2"
 out_dir = "results-public-v2"
 mode = "audit"
-scope = "files"          # агент смотрит только файлы, которые менял фикс: меньше кода, меньше посторонних находок
-hint = "task"            # уровень подсказки на задачу, выбранный `calibrate`
-deliverable = "fix"      # найти и исправить; скрытые тесты фикса запускаются на правке агента
+scope = "files"          # the agent is pointed at the files the fix changed
+hint = "task"            # per-task hint level chosen by calibration
+deliverable = "fix"      # find and fix; the hidden tests from the real fix run on the agent's edit
 repeats = 3
-parallel = 3          # 3 контейнера сразу: время прогона чуть шумнее, зато ~3 часа вместо ~10
+parallel = 3             # 3 containers at a time
 
 [sandbox]
 kind = "docker"
 engine = "auto"
 claude_version = "2.1.335"
-# По умолчанию: зависимости из uv.lock на момент задачи (uv ставит их за секунды), иначе pip install -e .[dev]
+# Default: install dependencies from the uv.lock at the task commit, otherwise pip install -e .[dev]
 setup = [
   "if [ -f uv.lock ]; then uv export --frozen --all-groups --no-hashes --no-emit-project -o /tmp/req.txt && uv pip install -q -r /tmp/req.txt -e .; else uv pip install -q -e '.[dev]' || uv pip install -q -e .; fi",
 ]
@@ -64,25 +66,25 @@ claude_md = "../examples/claude_md/use-skills.md"
 
 [[config]]
 name = "bmad"
-description = "BMAD Method 7.2.1 (core-tools + method), установлен в проект как у пользователя: .claude/skills и _bmad"
+description = "BMAD Method 7.2.1 (core-tools + method), installed into the project the way a user would: .claude/skills and _bmad"
 workspace_files = "../examples/frameworks/bmad"
 diff_exclude = ["_bmad-output", "_bmad/render"]
-claude_md = "../examples/claude_md/use-bmad.md"   # как пользователь BMAD: для поиска дефектов явно запускает bmad-review
+claude_md = "../examples/claude_md/use-bmad.md"   # like a BMAD user: runs bmad-review to look for defects
 
 [[config]]
 name = "region-skill"
-description = "analyzing-by-region (github.com/stilletto/analyzing-by-region @ b8e30a7): разрезать код на регионы и пройти каждый исчерпывающе"
+description = "analyzing-by-region (github.com/stilletto/analyzing-by-region @ b8e30a7): split the code into regions and go through each exhaustively"
 skills = ["../examples/skills/analyzing-by-region"]
-claude_md = "../examples/claude_md/use-region.md"   # сам по себе скилл не вызывался (пробный прогон): указываем явно, как для BMAD
+claude_md = "../examples/claude_md/use-region.md"   # the skill was not invoked on its own in a pilot run, so CLAUDE.md asks for it, as for BMAD
 
 [[config]]
 name = "diagnosing-bugs"
-description = "mattpocock/skills diagnosing-bugs (github.com/mattpocock/skills @ 26fa27a): петля обратной связи -> воспроизвести -> гипотезы -> фикс + регрессионный тест"
+description = "mattpocock/skills diagnosing-bugs (github.com/mattpocock/skills @ 26fa27a): feedback loop -> reproduce -> hypotheses -> fix + regression test"
 skills = ["../examples/skills/diagnosing-bugs"]
-claude_md = "../examples/claude_md/use-diagnosing.md"   # вызываем явно, как region-skill и BMAD
+claude_md = "../examples/claude_md/use-diagnosing.md"   # invoked explicitly, like region-skill and BMAD
 
 [[config]]
 name = "systematic-debugging"
-description = "obra/superpowers systematic-debugging (github.com/obra/superpowers @ 22f0b46): сначала первопричина, потом фикс; 4 фазы"
+description = "obra/superpowers systematic-debugging (github.com/obra/superpowers @ 22f0b46): root cause first, then the fix; 4 phases"
 skills = ["../examples/skills/systematic-debugging"]
-claude_md = "../examples/claude_md/use-systematic.md"   # вызываем явно, как region-skill и diagnosing-bugs
+claude_md = "../examples/claude_md/use-systematic.md"   # invoked explicitly, like region-skill and diagnosing-bugs

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Помогают ли скиллы Claude Code находить баги — отчёт bugeval</title>
+<title>Do Claude Code skills help find bugs? — bugeval report</title>
 <style>
 :root {
   color-scheme: light;
@@ -105,233 +105,255 @@ footer { color: var(--text-secondary); font-size: 13px; margin-top: 48px; }
 </style>
 </head>
 <body>
-<button class="theme-btn" id="themeBtn" type="button">Тема</button>
+<button class="theme-btn" id="themeBtn" type="button">Theme</button>
 <main>
 
-<h1>Помогают ли скиллы и фреймворки Claude Code находить баги?</h1>
-<p class="sub">Эксперимент bugeval, 9–14 декабря 2026. 19 реальных багов из 8 открытых репозиториев, 7 конфигураций Claude Code, по 3 прогона на каждую пару.</p>
+<h1>Do Claude Code skills and frameworks help find bugs?</h1>
+<p class="sub">bugeval experiment, December 9–14, 2026. 19 real bugs from 8 open-source repositories, 7 Claude Code configurations, 3 runs per task and configuration.</p>
 <nav class="toc">
-  <a href="#answer">Коротко</a><a href="#how">Как тестировали</a><a href="#task">Одна задача</a>
-  <a href="#configs">Что сравнивали</a><a href="#results">Результаты</a><a href="#tasks">По задачам</a>
-  <a href="#found">Что ещё нашли</a><a href="#caveats">Оговорки</a>
+  <a href="#answer">Summary</a><a href="#how">Method</a><a href="#task">One task</a>
+  <a href="#configs">Configurations</a><a href="#results">Results</a><a href="#tasks">Per task</a>
+  <a href="#found">Other bugs found</a><a href="#caveats">Caveats</a>
 </nav>
 
 <section id="answer">
 <div class="card answer">
-  <strong class="big">Нет. Ни одна конфигурация не нашла баги лучше Claude Code без дополнений.</strong>
-  Пять из шести находят известные баги <b>реже</b>: diagnosing-bugs и systematic-debugging на 15 п.п., edge-case-skill на 12 п.п. (значимо), procedural-skill и region-skill на 10–11 п.п. (на грани значимости).
-  BMAD держится на уровне чистого Claude Code, но стоит в 1.5 раза дороже.
+  <strong class="big">No. None of the add-ons found bugs better than plain Claude Code.</strong>
+  Five of the six find known bugs <b>less often</b>. diagnosing-bugs and systematic-debugging are 15 percentage points lower and edge-case-skill 12 points lower, all three significant. procedural-skill and region-skill are 10–11 points lower, which is borderline.
+  BMAD keeps pace with plain Claude Code but costs 1.5 times as much.
 </div>
 <div class="tiles" id="tiles"></div>
 <details>
-  <summary><span class="s-title">Какой вопрос задавали</span><span class="s-short">кратко: делают ли надстройки агента лучше в поиске багов</span></summary>
+  <summary><span class="s-title">The question</span><span class="s-short">does adding skills or a framework make the agent better at finding bugs?</span></summary>
   <div class="body">
-    <p>Вокруг Claude Code много надстроек: скиллы с методиками ревью, фреймворки вроде BMAD, плагины. Все обещают, что агент будет находить больше ошибок. Мы проверили это на реальных багах, которые авторы проектов действительно исправили, а не на синтетических примерах.</p>
-    <p>Агент получает код <b>до</b> исправления и задание найти баги. Мы смотрим, нашёл ли он тот баг, который исправили авторы, а также другие баги, которые авторы исправили позже.</p>
+    <p>There are many add-ons for Claude Code: skills with review methods, frameworks such as BMAD, plugins. They promise that the agent will find more bugs. We tested that promise on real bugs that project maintainers actually fixed, not on synthetic examples.</p>
+    <p>The agent gets the code <b>before</b> the fix and is asked to find bugs. We check whether it found the bug the maintainers fixed, and also other bugs the maintainers fixed later.</p>
   </div>
 </details>
 </section>
 
 <section id="how">
-<h2>Как тестировали</h2>
-<p class="lead">От тысячи репозиториев до 19 проверенных задач, затем прогон агентов и оценка судьёй. Нажмите на этап, чтобы раскрыть подробности.</p>
+<h2>Method</h2>
+<p class="lead">We started from a thousand repositories, kept 19 verified bugs, ran the agents, then had a judge grade the reports. Click a step for details.</p>
 <div class="card chart" id="pipeline"></div>
-<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>скрипты, git и Docker</span><span><span class="sw" style="background:var(--series-2)"></span>работает Claude</span></div>
+<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>scripts, git and Docker</span><span><span class="sw" style="background:var(--series-2)"></span>Claude at work</span></div>
 
 <details>
-  <summary><span class="s-title">1. Поиск репозиториев</span><span class="s-short">малоизвестные Python-проекты, написанные с агентами</span></summary>
+  <summary><span class="s-title">1. Finding repositories</span><span class="s-short">lesser-known Python projects written with coding agents</span></summary>
   <div class="body">
     <ul>
-      <li>GitHub: Python, 40–1500 звёзд, созданы в 2025–2026, обновлялись после 1 ноября 2026, не форки. Взяли 1000 таких репозиториев.</li>
-      <li>В 465 из них есть коммиты с <code>Co-Authored-By: Claude</code>, то есть проекты пишутся с агентом.</li>
-      <li>Исключили проекты, которым для тестов нужны GPU, FreeCAD, Home Assistant, базы данных или внешние сервисы.</li>
-      <li>Популярные проекты (&gt;1500★) не брали: модель с большей вероятностью видела их при обучении.</li>
+      <li>Repositories had to be on GitHub, written in Python and have 40–1,500 stars. They also had to be created in 2025–2026, updated after November 1, 2026, and not forks. We took 1,000 of them.</li>
+      <li>465 of them have commits with <code>Co-Authored-By: Claude</code>, so they are developed with an agent.</li>
+      <li>We excluded projects whose tests need GPUs, FreeCAD, Home Assistant, databases or external services.</li>
+      <li>We skipped popular projects (&gt;1,500★) because the model is more likely to have seen them in training.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">2. Добыча фиксов</span><span class="s-short">коммиты-исправления с тестами, сделанные после даты среза знаний модели</span></summary>
+  <summary><span class="s-title">2. Mining fixes</span><span class="s-short">bug-fix commits with tests, made after the model's training cutoff</span></summary>
   <div class="body">
     <ul>
-      <li>Фикс меняет 1–3 файла кода и добавляет тесты. Сделан после 1 июля 2026, то есть после даты среза знаний Opus 5.5, поэтому модель не могла видеть его при обучении.</li>
-      <li>Без фиксов, которые потом дорабатывали или откатывали, и без слишком свежих, менее 21 дня до последнего коммита.</li>
-      <li>Файлы фикса не длиннее 1200 строк: задача должна быть «маленькой».</li>
+      <li>A fix changes 1–3 source files and adds tests. It was made after July 1, 2026, which is after the Opus 5.5 training cutoff, so the model cannot have seen it.</li>
+      <li>We left out fixes that were later reworked or reverted, and fixes less than 21 days older than the latest commit.</li>
+      <li>The files of a fix are at most 1,200 lines long, to keep tasks small.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">3. Проверка тестами</span><span class="s-short">тесты из фикса падают до него и проходят после, в офлайн-контейнере</span></summary>
+  <summary><span class="s-title">3. Verifying with tests</span><span class="s-short">the fix's tests fail before it and pass after it, in an offline container</span></summary>
   <div class="body">
-    <p>Как в SWE-bench. К коду <b>до</b> фикса добавляются тесты из коммита: они должны упасть, значит баг на месте. Потом применяется сам фикс: те же тесты должны пройти, значит исправлен именно он. Всё идёт в Docker без сети.</p>
-    <p>Кандидаты, у которых тест падает только на импорте, а не на самом баге, не брали.</p>
+    <p>This step works as in SWE-bench. The tests from the fix commit are added to the code <b>before</b> the fix. They must fail, which shows the bug is there. Then the fix is applied, and the same tests must pass, which shows the fix addresses that bug. Everything runs in Docker with no network.</p>
+    <p>We dropped candidates whose tests fail only on an import rather than on the bug itself.</p>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">4. Курация</span><span class="s-short">Claude отсеивает новые функции, обновления зависимостей и спорные случаи</span></summary>
+  <summary><span class="s-title">4. Curation</span><span class="s-short">Claude filters out new features, dependency bumps and unclear cases</span></summary>
   <div class="body">
-    <p>Тесты не отличают баг от новой функции. Claude Code (Opus 5.5) читает фикс в контексте истории и отвечает: это настоящий баг? Видно ли его по коду до фикса? Не доделывали ли фикс потом? Задачи с уверенностью ниже 0.7 отбрасывались.</p>
-    <p>Заодно куратор пишет описание бага, симптом и подсказки разной точности. Подсказки нужны на следующем шаге.</p>
+    <p>Tests cannot tell a bug from a new feature, so Claude Code (Opus 5.5) reads each fix in the context of the history. It answers three questions:</p>
+    <ul>
+      <li>Is this a real bug?</li>
+      <li>Is it visible in the code before the fix?</li>
+      <li>Was the fix finished later?</li>
+    </ul>
+    <p>Tasks with confidence below 0.7 were dropped.</p>
+    <p>The curator also writes a description of the bug, the symptom, and hints of increasing precision. The next step uses those hints.</p>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">5. Калибровка подсказки</span><span class="s-short">подбираем подсказку, при которой Claude без надстроек почти промахивается</span></summary>
+  <summary><span class="s-title">5. Calibrating the hint</span><span class="s-short">we pick a hint at which plain Claude Code still misses the bug</span></summary>
   <div class="body">
-    <p>Если баг слишком лёгкий, его находят все конфигурации и разницы не видно. Если слишком трудный, его не находит никто. Поэтому для каждой задачи Claude Code без надстроек прогонялся по 2 раза на подсказках от самой слабой до самой сильной. Задаче назначалась самая сильная подсказка, на которой он ещё промахивался.</p>
-    <p>Задачи, которые находились совсем без подсказки, выбывали как слишком лёгкие. Таких было много: 14 из 29 в первой партии и 5 из 7 в резерве.</p>
+    <p>If a bug is too easy, every configuration finds it and there is no difference to see. If it is too hard, nobody finds it. So for each task we ran plain Claude Code twice at each hint level, from the weakest to the strongest. The task got the strongest hint at which it still missed.</p>
+    <p>Tasks found with no hint at all were dropped as too easy. There were many: 14 of 29 in the first batch and 5 of 7 in the reserve.</p>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">6. Прогон агентов</span><span class="s-short">7 конфигураций × 19 задач × 3 повтора = 399 прогонов, каждый в своём контейнере</span></summary>
+  <summary><span class="s-title">6. Agent runs</span><span class="s-short">7 configurations × 19 tasks × 3 repeats = 399 runs, each in its own container</span></summary>
   <div class="body">
     <ul>
-      <li>Каждый прогон — одноразовый Docker-контейнер со снимком кода <b>до</b> фикса, без истории git. Агент может запускать тесты и ставить пакеты.</li>
-      <li>Задание: найти баги в указанных файлах, исправить уверенные и написать отчёт в фиксированном формате. Ложные срабатывания штрафуются.</li>
-      <li>Модель везде одна: Opus 5.5. Конфигурации отличаются только скиллами, CLAUDE.md и файлами фреймворка.</li>
-      <li>После прогона запускаются скрытые тесты из настоящего фикса и весь набор тестов проекта: проверяем, исправлен ли баг и не сломано ли другое.</li>
+      <li>Each run is a throwaway Docker container with the code <b>before</b> the fix and no git history. The agent can run tests and install packages.</li>
+      <li>The task: find bugs in the listed files, fix the ones it is confident about, and write a report in a fixed format. False alarms count against it.</li>
+      <li>Every configuration uses the same model, Opus 5.5. Configurations differ only in skills, CLAUDE.md and framework files.</li>
+      <li>After the run we run the hidden tests from the real fix and the project's whole test suite. This shows whether the bug is fixed and whether anything else broke.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">7. Судья</span><span class="s-short">Claude Code с полной историей git оценивает отчёты, не зная, чей отчёт</span></summary>
+  <summary><span class="s-title">7. The judge</span><span class="s-short">Claude Code with the full git history grades the reports without knowing whose they are</span></summary>
   <div class="body">
     <ul>
-      <li>Судья работает на коммите фикса и видит всю историю, включая более поздние коммиты. Отчёты анонимные и перемешанные, конфигураций он не знает.</li>
-      <li>Для каждого отчёта: найден ли целевой баг, верны ли место, причина и исправление, сколько других реальных и ложных находок.</li>
-      <li><b>Новое:</b> судья получает список коммитов, сделанных позже в тех же файлах, и отмечает «другие» находки, которые авторы потом исправили. Засчитывается только коммит, который убирает именно этот дефект.</li>
-      <li>Каждую задачу оценивали 2 раза с разной перестановкой отчётов, оценки усреднялись.</li>
+      <li>The judge works at the fix commit and sees the whole history, including later commits. The reports are anonymous and shuffled, so the judge does not know the configurations.</li>
+      <li>For each report it decides:
+        <ul>
+          <li>whether the target bug was found;</li>
+          <li>whether the location, the cause and the fix are right;</li>
+          <li>how many other real findings and how many false ones there are.</li>
+        </ul>
+      </li>
+      <li>The judge also gets the list of later commits to the same files and marks the "other" findings that the maintainers fixed later. Only a commit that removes that exact defect counts.</li>
+      <li>Each task was graded twice with a different order of reports, and the grades were averaged.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">Воронка отбора задач</span><span class="s-short">из 114 проверенных фиксов осталось 19</span></summary>
+  <summary><span class="s-title">Task selection funnel</span><span class="s-short">19 of 114 verified fixes made it</span></summary>
   <div class="body"><div class="chart" id="funnel"></div>
-  <p class="muted">Курация: 39 прошли порог уверенности 0.7 и ещё 7 с уверенностью 0.6–0.62 взяты в резерв. Калибровка: 23 задачи оказались не слишком лёгкими. 4 из них ушли на отладку промптов в пилоте, поэтому в сравнении 19. Один репозиторий, secfoo, исключён после срабатывания антивируса на тестовые файлы.</p></div>
+  <p class="muted">Curation: 39 tasks passed the 0.7 confidence threshold, and 7 more with confidence 0.6–0.62 went into a reserve. Calibration: 23 tasks turned out not to be too easy. We used 4 of them to tune the prompts in a pilot, so 19 remain in the comparison. We excluded one repository, secfoo, after the antivirus flagged its test files.</p></div>
 </details>
 </section>
 
 <section id="task">
-<h2>Как выглядит одна задача</h2>
-<p class="lead">Агент видит код до исправления. Судья видит исправление и всё, что авторы сделали потом.</p>
+<h2>What one task looks like</h2>
+<p class="lead">The agent sees the code before the fix. The judge sees the fix and everything the maintainers did afterwards.</p>
 <div class="card chart" id="timeline"></div>
-<h3>Лестница подсказок</h3>
-<p class="muted">Пример: inspect-robots-1927ac549d. Баг: длинное имя задачи превращается в слишком длинное имя файла лога, и запись падает.</p>
+<h3>The hint ladder</h3>
+<p class="muted">Example task: inspect-robots-1927ac549d. Bug: a long task name produces a log file name that is too long, and writing the log fails.</p>
 <div class="card chart" id="ladder"></div>
 <details>
-  <summary><span class="s-title">Полный текст задания агенту</span><span class="s-short">одинаковый для всех конфигураций, меняется только строка подсказки</span></summary>
+  <summary><span class="s-title">The full prompt given to the agent</span><span class="s-short">identical for every configuration, only the hint line changes</span></summary>
   <div class="body"><pre id="prompt"></pre></div>
 </details>
 <details>
-  <summary><span class="s-title">Почему «известный баг», а не только целевой</span><span class="s-short">в снимке кода обычно несколько багов, а не один</span></summary>
+  <summary><span class="s-title">Why "known bug" and not just the target bug</span><span class="s-short">a code snapshot usually contains more than one bug</span></summary>
   <div class="body">
-    <p>В 76–86% прогонов главной находкой агента был не целевой баг, а другой, тоже настоящий. Если засчитывать только целевой, хорошая работа пропадает, а разница между конфигурациями тонет в шуме: целевой баг находят всего 5–14% прогонов.</p>
-    <p>Поэтому мы сверяем остальные находки с историей. Если авторы позже исправили именно этот дефект, это баг, подтверждённый историей, такой же надёжный, как целевой. Например, баг с NumPy-скалярами в inspect-robots авторы исправили через месяц после снимка, а в canvas-mcp фикс оказался внутри коммита с заголовком «docs: …».</p>
-    <p>Находки, которые судья считает реальными, но авторы их не исправляли, считаются отдельно: это либо ещё не найденные баги, либо ошибки судьи.</p>
+    <p>In 76–86% of runs, the agent's main finding was a real bug, but not the target bug. Counting only the target would throw that work away. It would also leave the differences between configurations lost in noise, because only 5–14% of runs find the target bug.</p>
+    <p>So we check the other findings against the history. If the maintainers later fixed that exact defect, the finding is a bug confirmed by history, as solid as the target. For example, the maintainers of inspect-robots fixed the NumPy-scalar bug a month after the snapshot. In canvas-mcp the fix sits inside a commit titled "docs: …".</p>
+    <p>Findings that the judge considers real but that the maintainers never fixed are counted separately. They are either bugs nobody has found yet or judge mistakes.</p>
   </div>
 </details>
 </section>
 
 <section id="configs">
-<h2>Что сравнивали</h2>
-<p class="lead">Одна модель, одно задание. Отличаются только надстройки.</p>
+<h2>Configurations compared</h2>
+<p class="lead">Same model, same prompt. Only the add-ons differ.</p>
 <div class="cfgs" id="cfgCards"></div>
 </section>
 
 <section id="results">
-<h2>Результаты</h2>
+<h2>Results</h2>
 <div class="card">
-  <h3 style="margin-top:0">Как часто прогон находит известный баг</h3>
-  <p class="muted" style="margin-top:0">Целевой баг или баг, который авторы исправили позже. Отрезок — 95% доверительный интервал по задачам, пунктир — уровень Claude Code без надстроек.</p>
+  <h3 style="margin-top:0">How often a run finds a known bug</h3>
+  <p class="muted" style="margin-top:0">A known bug is the target bug or one the maintainers fixed later. Whiskers show the 95% confidence interval across tasks. The dashed line is plain Claude Code.</p>
   <div class="chart" id="barKnown"></div>
 </div>
 <div class="card">
-  <h3 style="margin-top:0">Разница с Claude Code без надстроек</h3>
-  <p class="muted" style="margin-top:0">В процентных пунктах, попарно по задачам. Если отрезок не пересекает ноль, разница значима.</p>
+  <h3 style="margin-top:0">Difference from plain Claude Code</h3>
+  <p class="muted" style="margin-top:0">In percentage points, paired by task. If the interval does not cross zero, the difference is significant.</p>
   <div class="grid2"><div class="chart" id="deltaTarget"></div><div class="chart" id="deltaKnown"></div></div>
 </div>
 <ul class="callouts">
-  <li><b>Целевой баг</b> все находят примерно одинаково редко, 5–14%. Это ожидаемо: подсказки калибровались так, чтобы Claude без надстроек почти промахивался.</li>
-  <li><b>Известные баги</b> лучше всех находит Claude Code без надстроек, 45%. Скиллы сужают поиск: edge-case-hunt ищет граничные случаи, verify-before-reporting отбрасывает часть находок, а скиллы отладки (diagnosing-bugs, systematic-debugging) тратят прогон на воспроизведение и разбор одного бага.</li>
-  <li><b>BMAD</b> вызывал свой скилл ревью в 100% прогонов. Результат на уровне baseline, но время ×1.3 и цена ×1.5.</li>
-  <li><b>Ничего не сломано:</b> вредных правок 0%, ложных находок 0–0.1 на прогон, полный набор тестов проекта ни разу не упал из-за правок агента.</li>
+  <li><b>The target bug</b> is found rarely by everyone: 5–14% of runs. That is expected, because the hints were calibrated so that plain Claude Code would almost always miss.</li>
+  <li><b>Known bugs</b> are found most often by plain Claude Code, in 45% of runs. The skills narrow the search:
+    <ul>
+      <li>edge-case-hunt looks only at edge cases;</li>
+      <li>verify-before-reporting drops some findings;</li>
+      <li>the debugging skills (diagnosing-bugs, systematic-debugging) spend the run reproducing and analysing a single bug.</li>
+    </ul>
+  </li>
+  <li><b>BMAD</b> invoked its review skill in 100% of runs. It scores on par with the baseline but takes 1.3× the time and costs 1.5× as much.</li>
+  <li><b>Nothing broke.</b> No edits were harmful, there were 0–0.1 false findings per run, and no agent edit broke the project's test suite.</li>
 </ul>
 <details>
-  <summary><span class="s-title">Все числа таблицей</span><span class="s-short">качество, цена, время, вызов скилла</span></summary>
+  <summary><span class="s-title">All numbers in a table</span><span class="s-short">quality, cost, time, skill invocation</span></summary>
   <div class="body" id="numTable"></div>
 </details>
 <details>
-  <summary><span class="s-title">Как читать интервалы и значимость</span><span class="s-short">19 задач — это мало, эффект меньше ~10 п.п. не виден</span></summary>
+  <summary><span class="s-title">How to read the intervals</span><span class="s-short">19 tasks is a small set, so effects under ~10 points are invisible</span></summary>
   <div class="body">
-    <p>Для каждой задачи берётся среднее по 3 повторам, затем разница с baseline на той же задаче. 95% интервал получен бутстрэпом по задачам. Значит, он учитывает, что задачи разные по трудности, а не только случайность внутри задачи.</p>
-    <p>На 19 задачах интервал разницы получается шириной около ±10–15 п.п. Разница, интервал которой целиком ниже нуля, это сигнал. Одна такая разница из двенадцати сравнений может оказаться случайной. Но эффект на 11 и на 19 задачах указывает в одну сторону.</p>
+    <p>For each task we average the 3 repeats and then take the difference from the baseline on the same task. The 95% interval comes from a bootstrap over tasks. So it accounts for tasks differing in difficulty, not just for randomness within a task.</p>
+    <p>With 19 tasks the interval of a difference is about ±10–15 points wide. A difference whose interval lies entirely below zero is a signal. With twelve comparisons, one such result could be chance. But the effects on 11 and on 19 tasks point the same way.</p>
   </div>
 </details>
 </section>
 
 <section id="tasks">
-<h2>По задачам</h2>
-<p class="lead">Сколько из 3 прогонов нашли известный баг. Наведите на ячейку, чтобы увидеть детали.</p>
+<h2>Per task</h2>
+<p class="lead">How many of the 3 runs found a known bug. Hover over a cell for details.</p>
 <div class="card chart" id="heat"></div>
 <div class="legend" id="heatLegend"></div>
 <details>
-  <summary><span class="s-title">Что видно по задачам</span><span class="s-short">7 задач не различают никого, на остальных лидеры меняются</span></summary>
+  <summary><span class="s-title">What the per-task view shows</span><span class="s-short">7 tasks separate nobody, and the leader changes from task to task</span></summary>
   <div class="body">
     <ul>
-      <li>В 7 из 19 задач ни одна конфигурация не нашла ни целевой, ни исправленный позже баг. Такие задачи не помогают сравнивать.</li>
-      <li>На inspect-robots-115859f647 Claude без надстроек нашёл баг 3 из 3 раз, а procedural-skill, region-skill и systematic-debugging 0 из 3, diagnosing-bugs 1 из 3: методика уводит агента от простого бага к другим проверкам.</li>
-      <li>На mcp-server-synology-a51d8f22e6 известный баг находят все, но целевой edge-case-skill и systematic-debugging нашли 3 из 3, а BMAD и diagnosing-bugs 0 из 3.</li>
-      <li>Калибровка по 2 прогонам шумная: на mcp-server-synology baseline нашёл целевой баг 2 из 3 раз, хотя при калибровке на той же подсказке промахнулся.</li>
+      <li>On 7 of the 19 tasks no configuration found the target bug or a later-fixed one. Those tasks do not help the comparison.</li>
+      <li>On inspect-robots-115859f647, plain Claude Code found the bug in 3 of 3 runs. procedural-skill, region-skill and systematic-debugging found it in 0 of 3, and diagnosing-bugs in 1 of 3. The method pulls the agent away from a simple bug towards other checks.</li>
+      <li>On mcp-server-synology-a51d8f22e6 every configuration finds a known bug. But edge-case-skill and systematic-debugging found the target bug in 3 of 3 runs, while BMAD and diagnosing-bugs found it in 0 of 3.</li>
+      <li>Calibrating on 2 runs is noisy. On mcp-server-synology, plain Claude Code found the target bug in 2 of 3 runs, although it missed it during calibration with the same hint.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">Список задач</span><span class="s-short">репозиторий, коммит-фикс, подсказка, симптом</span></summary>
+  <summary><span class="s-title">Task list</span><span class="s-short">repository, fix commit, hint level, symptom</span></summary>
   <div class="body" id="taskList"></div>
 </details>
 </section>
 
 <section id="found">
-<h2>Что ещё нашли агенты</h2>
-<p class="lead">12 разных багов, которые авторы исправили уже после снимка кода. Агенты нашли их, хотя задача была про другой баг.</p>
+<h2>Other bugs the agents found</h2>
+<p class="lead">12 distinct bugs that the maintainers fixed after the snapshot. The agents found them while working on a different task.</p>
 <div id="laterList"></div>
 </section>
 
 <section id="caveats">
-<h2>Оговорки</h2>
+<h2>Caveats</h2>
 <details>
-  <summary><span class="s-title">Небольшой набор</span><span class="s-short">19 задач, 8 репозиториев, только Python</span></summary>
-  <div class="body"><p>Эффект меньше ~10 п.п. на таком наборе не различить. Все проекты на Python и написаны с помощью агентов. На других языках и в больших кодовых базах результат может быть другим.</p></div>
+  <summary><span class="s-title">Small set</span><span class="s-short">19 tasks, 8 repositories, Python only</span></summary>
+  <div class="body"><p>An effect smaller than about 10 points cannot be distinguished on a set this size. All projects are in Python and written with agents. Results may differ for other languages and for large codebases.</p></div>
 </details>
 <details>
-  <summary><span class="s-title">Отбор задач в пользу провалов baseline</span><span class="s-short">задачи выбраны так, чтобы Claude без надстроек промахивался</span></summary>
-  <div class="body"><p>Калибровка отбирала задачи по промахам baseline, поэтому на свежих прогонах он работает чуть лучше, чем на калибровке: регрессия к среднему. Это смещение в пользу надстроек, а не против них. И всё равно ни одна не выиграла.</p></div>
+  <summary><span class="s-title">Tasks were selected for baseline misses</span><span class="s-short">we picked tasks where plain Claude Code misses</span></summary>
+  <div class="body"><p>Calibration selected tasks on which the baseline missed, so on fresh runs it does a bit better than during calibration (regression to the mean). That bias favours the add-ons, not the baseline. Even so, none of them won.</p></div>
 </details>
 <details>
-  <summary><span class="s-title">Судья — тоже модель</span><span class="s-short">его вердикты опираются на код и историю, но не безошибочны</span></summary>
-  <div class="body"><p>Судья проверяет каждую находку по коду и git, а метрика «известный баг» опирается на реальные коммиты авторов. Но сопоставление находки с коммитом остаётся его решением. Обоснования судьи сохранены у автора эксперимента; в этом репозитории опубликованы итоговые оценки по каждому прогону (results/runs.csv).</p></div>
+  <summary><span class="s-title">The judge is a model too</span><span class="s-short">its verdicts rest on code and history, but it can make mistakes</span></summary>
+  <div class="body"><p>The judge checks every finding against the code and git, and the "known bug" metric relies on real commits by the maintainers. But matching a finding to a commit is still the judge's call. Re-grading moves the numbers by 1–3 points. The final grade of every run is published in results/runs.csv.</p></div>
 </details>
 <details>
-  <summary><span class="s-title">Как вызывались скиллы</span><span class="s-short">через строку в CLAUDE.md, вызов в 84–100% прогонов</span></summary>
-  <div class="body"><p>Скиллы подключались плагином, а CLAUDE.md просил вызвать их при поиске дефектов. procedural-skill вызывался в 84% прогонов, edge-case-skill в 88%, BMAD, region-skill, diagnosing-bugs и systematic-debugging в 100%. Пропуски чаще случались на подсказке вида «может быть связано с одним из…».</p></div>
+  <summary><span class="s-title">How the skills were invoked</span><span class="s-short">through a line in CLAUDE.md; invoked in 84–100% of runs</span></summary>
+  <div class="body"><p>Skills were installed as a plugin, and CLAUDE.md asked the agent to invoke the skill when looking for defects. procedural-skill was invoked in 84% of runs and edge-case-skill in 88%. BMAD, region-skill, diagnosing-bugs and systematic-debugging were invoked in 100%. Misses happened mostly with the "may be related to one of…" hint.</p></div>
 </details>
 <details>
-  <summary><span class="s-title">Инфраструктура и инциденты</span><span class="s-short">антивирус, обрывы сети WSL, зависание</span></summary>
+  <summary><span class="s-title">The scenario is narrow</span><span class="s-short">finding unknown bugs, not debugging a known one</span></summary>
+  <div class="body"><p>This eval measures finding unknown bugs in given files. The debugging skills are built for a different job: debugging a failure with a known symptom. This eval does not measure that, and they may well help there.</p></div>
+</details>
+<details>
+  <summary><span class="s-title">Infrastructure and incidents</span><span class="s-short">antivirus, WSL network drops, a hang</span></summary>
   <div class="body">
     <ul>
-      <li><b>SentinelOne</b> поместил в карантин тесты репозитория secfoo: внутри Python-файлов лежали вручную собранные PDF и DOCX. Репозиторий удалён с диска и исключён из набора.</li>
-      <li><b>Сеть WSL</b> пропадала дважды. В первый раз прогон остановили вручную. Во второй он завис на 19 часов: команда <code>docker rm</code> для зависшего контейнера не возвращалась. Теперь внешние команды запускаются с жёстким таймаутом, а перед каждым прогоном проверяется сеть, и при обрыве конвейер ждёт.</li>
-      <li><b>routstr-core:</b> полный набор тестов не укладывается в 15 минут даже на исходном коде, поэтому проверку «не сломано ли другое» для него пропускаем.</li>
-      <li>Ни один из инцидентов не попал в итоговые данные: прогоны, упавшие из-за сети, выполнены заново.</li>
+      <li><b>The antivirus</b> quarantined the tests of the secfoo repository, because its Python files contain hand-built PDF and DOCX bytes. We removed the repository and excluded it from the set.</li>
+      <li><b>The WSL network</b> dropped several times. Once the run hung for 19 hours on a <code>docker rm</code> that never returned. External commands now run with a hard timeout, the network is checked before every run, and the pipeline waits while it is down.</li>
+      <li><b>routstr-core:</b> its full test suite does not finish in 15 minutes even on the original code, so we skip the "did anything else break" check for it.</li>
+      <li>None of the incidents reached the final data: runs that failed because of the network were redone.</li>
     </ul>
   </div>
 </details>
 <details>
-  <summary><span class="s-title">Сколько стоило</span><span class="s-short" id="costShort"></span></summary>
+  <summary><span class="s-title">Cost</span><span class="s-short" id="costShort"></span></summary>
   <div class="body" id="costBody"></div>
 </details>
 </section>
 
 <footer>
-  Данные: <a href="results/">results/</a> (полный отчёт <a href="results/report.md">report.md</a>, все прогоны <a href="results/runs.csv">runs.csv</a>, задачи <a href="results/tasks.jsonl">tasks.jsonl</a>). Методика и промпты: <a href="method/">method/</a>.
+  Data: <a href="results/">results/</a> (full tables in <a href="results/README.md">results/README.md</a>, every run in <a href="results/runs.csv">runs.csv</a>, tasks in <a href="results/tasks.jsonl">tasks.jsonl</a>). Method and prompts: <a href="method/">method/</a>.
 </footer>
 </main>
 <div class="tt" id="tt" role="tooltip"></div>
@@ -339,7 +361,7 @@ footer { color: var(--text-secondary); font-size: 13px; margin-top: 48px; }
 <script>
 const DATA = {"configs": [{"name": "baseline", "found_strict": 0.12280701754385964, "found_strict_ci": [0.017543859649122806, 0.2456140350877193], "known_any": 0.4473684210526316, "known_any_ci": [0.25438596491228066, 0.631578947368421], "quality": 3.200877192982456, "quality_ci": [2.614035087719298, 3.869298245614035], "known_other": 0.38596491228070173, "known_distinct": 12, "unconfirmed_other": 0.8859649122807017, "fp": 0.09649122807017543, "valid": 1.2719298245614035, "precision": 0.9137931034482759, "cost_mean": 0.4193034701754386, "cost_sum": 23.9002978, "wall_median": 96.54, "skill_use_rate": 0.0, "off_target": 0.8070175438596491, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": null, "d_known_ci": null, "d_found": null, "d_found_ci": null, "d_quality": null, "d_quality_ci": null, "wins": null, "ties": null, "losses": null, "cost_ratio": 1.0, "time_ratio": 1.0}, {"name": "procedural-skill", "found_strict": 0.07017543859649122, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.3333333333333333, "known_any_ci": [0.15789473684210525, 0.5175438596491229], "quality": 2.743859649122807, "quality_ci": [2.235087719298246, 3.382456140350877], "known_other": 0.32456140350877194, "known_distinct": 10, "unconfirmed_other": 0.8771929824561403, "fp": 0.07894736842105263, "valid": 1.2017543859649122, "precision": 0.9294871794871795, "cost_mean": 0.4734572035087719, "cost_sum": 26.9870606, "wall_median": 101.4, "skill_use_rate": 0.8421052631578947, "off_target": 0.7631578947368421, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.11403508771929824, "d_known_ci": [-0.2631578947368421, 0.0], "d_found": -0.061403508771929814, "d_found_ci": [-0.19298245614035087, 0.017543859649122816], "d_quality": -0.45701754385964916, "d_quality_ci": [-1.0956140350877193, -0.0008771929824562307], "wins": 1, "ties": 13, "losses": 5, "cost_ratio": 1.1291516459681936, "time_ratio": 1.050341827221877}, {"name": "edge-case-skill", "found_strict": 0.14035087719298245, "found_strict_ci": [0.017543859649122806, 0.2807017543859649], "known_any": 0.32456140350877194, "known_any_ci": [0.14035087719298245, 0.5263157894736842], "quality": 3.2017543859649122, "quality_ci": [2.508771929824561, 4.017543859649122], "known_other": 0.24561403508771928, "known_distinct": 7, "unconfirmed_other": 0.9122807017543859, "fp": 0.07017543859649122, "valid": 1.1578947368421053, "precision": 0.925, "cost_mean": 0.4305761157894737, "cost_sum": 24.5428386, "wall_median": 91.3, "skill_use_rate": 0.8771929824561403, "off_target": 0.7807017543859649, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.07017543859649122, "runs_scored": 57, "d_known": -0.12280701754385966, "d_known_ci": [-0.22807017543859648, -0.03508771929824561], "d_found": 0.017543859649122806, "d_found_ci": [-0.03508771929824562, 0.07017543859649124], "d_quality": 0.0008771929824561489, "d_quality_ci": [-0.3289473684210526, 0.34035087719298235], "wins": 2, "ties": 13, "losses": 4, "cost_ratio": 1.0268842173171582, "time_ratio": 0.9457219805262067}, {"name": "bmad", "found_strict": 0.07017543859649122, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.4298245614035088, "known_any_ci": [0.22807017543859648, 0.6228070175438597], "quality": 2.975438596491228, "quality_ci": [2.604385964912281, 3.3877192982456137], "known_other": 0.40350877192982454, "known_distinct": 11, "unconfirmed_other": 0.9649122807017544, "fp": 0.07017543859649122, "valid": 1.368421052631579, "precision": 0.9213483146067416, "cost_mean": 0.6310935228070176, "cost_sum": 35.9723308, "wall_median": 127.9, "skill_use_rate": 1.0, "off_target": 0.8245614035087719, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.017543859649122806, "d_known_ci": [-0.08771929824561403, 0.03508771929824562], "d_found": -0.043859649122807015, "d_found_ci": [-0.14035087719298245, 0.03508771929824561], "d_quality": -0.22543859649122808, "d_quality_ci": [-0.7552631578947369, 0.22105263157894733], "wins": 3, "ties": 13, "losses": 3, "cost_ratio": 1.5050996895946627, "time_ratio": 1.3248394447897245}, {"name": "region-skill", "found_strict": 0.08771929824561403, "found_strict_ci": [0.0, 0.19298245614035087], "known_any": 0.3508771929824561, "known_any_ci": [0.15789473684210525, 0.543859649122807], "quality": 3.1140350877192984, "quality_ci": [2.6271929824561404, 3.736842105263158], "known_other": 0.3684210526315789, "known_distinct": 11, "unconfirmed_other": 0.9385964912280702, "fp": 0.06140350877192982, "valid": 1.3070175438596492, "precision": 0.9190751445086706, "cost_mean": 0.4762796, "cost_sum": 27.1479372, "wall_median": 135.79, "skill_use_rate": 1.0, "off_target": 0.8596491228070176, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.07017543859649122, "runs_scored": 57, "d_known": -0.09649122807017543, "d_known_ci": [-0.23684210526315788, 0.017543859649122803], "d_found": -0.01754385964912281, "d_found_ci": [-0.15789473684210525, 0.07894736842105263], "d_quality": -0.08684210526315787, "d_quality_ci": [-0.7710526315789473, 0.41052631578947363], "wins": 5, "ties": 11, "losses": 3, "cost_ratio": 1.1358828005900412, "time_ratio": 1.4065672260203024}, {"name": "diagnosing-bugs", "found_strict": 0.05263157894736842, "found_strict_ci": [0.0, 0.14035087719298245], "known_any": 0.2982456140350877, "known_any_ci": [0.12280701754385963, 0.47368421052631576], "quality": 2.9473684210526314, "quality_ci": [2.5833333333333335, 3.486842105263158], "known_other": 0.24561403508771928, "known_distinct": 8, "unconfirmed_other": 0.8070175438596491, "fp": 0.017543859649122806, "valid": 1.0526315789473684, "precision": 0.9264705882352942, "cost_mean": 0.46481533333333336, "cost_sum": 26.494474, "wall_median": 110.53, "skill_use_rate": 1.0, "off_target": 0.8070175438596491, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.14912280701754388, "d_known_ci": [-0.2894736842105263, -0.043859649122807015], "d_found": -0.05263157894736842, "d_found_ci": [-0.17543859649122806, 0.03508771929824561], "d_quality": -0.2535087719298246, "d_quality_ci": [-0.905263157894737, 0.2833333333333333], "wins": 2, "ties": 14, "losses": 3, "cost_ratio": 1.1085415847830984, "time_ratio": 1.1449140252744976}, {"name": "systematic-debugging", "found_strict": 0.05263157894736842, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.2982456140350877, "known_any_ci": [0.12280701754385963, 0.4912280701754386], "quality": 2.704385964912281, "quality_ci": [2.2771929824561403, 3.3885964912280704], "known_other": 0.24561403508771928, "known_distinct": 7, "unconfirmed_other": 0.8859649122807017, "fp": 0.09649122807017543, "valid": 1.131578947368421, "precision": 0.8881578947368421, "cost_mean": 0.48852807719298247, "cost_sum": 27.8461004, "wall_median": 128.71, "skill_use_rate": 1.0, "off_target": 0.7631578947368421, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.017543859649122806, "runs_scored": 57, "d_known": -0.14912280701754388, "d_known_ci": [-0.2982456140350877, -0.02631578947368421], "d_found": -0.061403508771929814, "d_found_ci": [-0.19298245614035087, 0.03508771929824562], "d_quality": -0.4964912280701754, "d_quality_ci": [-1.1824561403508773, 0.0157894736842106], "wins": 1, "ties": 12, "losses": 6, "cost_ratio": 1.1650942859799847, "time_ratio": 1.333229749326704}], "tasks": [{"id": "canvas-mcp-3483e5b5ef", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: decode code_api TypeScript files as UTF-8 in search_canvas_tools (#351)", "level": "none", "category": "type_conversion", "summary": "On some Windows machines with a non-Western system locale (for example Japanese or Chinese), searching the Canvas tools for \"submission\" returns only 2 code API modules instead of the 4 returned on other machines. Some modules are missing, or show up as errors", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 1, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 2}, "edge-case-skill": {"n": 3, "target": 0, "known": 1}, "procedural-skill": {"n": 3, "target": 0, "known": 1}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "canvas-mcp-6b648857bd", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: keep course-policy verdicts within the HTTP caller", "level": "area", "category": "security", "summary": "On a hosted (HTTP) server, a user who isn't enrolled in a course, or whose token can't read its syllabus, still gets that course's agent policy: the instructor's note and whether writes are allowed. This happens whenever another user looked up the same course ", "per": {"baseline": {"n": 3, "target": 1, "known": 1}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 1, "known": 1}, "procedural-skill": {"n": 3, "target": 2, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "canvas-mcp-e6b534faa7", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: gate /front_page identity data like every other page route (#244)", "level": "broad", "category": "security", "summary": "With student-data anonymization turned on, fetching a course's front page still shows the real display name, pronouns and avatar URL of the person who last edited it. The same page fetched by its slug under the course pages route comes back pseudonymised.", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 2}}}, {"id": "freecad-ai-fcc8a48e46", "repo": "ghbalf/freecad-ai", "subject": "fix(mcp): close leaked response + guard inline-JSON decode in Streamable HTTP client (#41)", "level": "decoy", "category": "error_handling", "summary": "If a Streamable HTTP MCP server returns a non-JSON body (such as an HTML page) with a non-event-stream content type, the tool call crashes with a JSON decode exception instead of returning an error result. Also, each HTTP error status from the server (e.g. 404", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 3}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "freecad-ai-9b15907482", "repo": "ghbalf/freecad-ai", "subject": "fix(#65): catch bad Content-Length and non-UTF8 body in /mcp handler", "level": "broad", "category": "error_handling", "summary": "Sending a POST to the Streamable HTTP MCP endpoint with a non-numeric Content-Length header, or with a body that is not valid UTF-8, does not return a JSON-RPC error. The connection is dropped with no response, and a Python traceback appears in the FreeCAD con", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 2}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 1}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 1}}}, {"id": "inspect-robots-1927ac549d", "repo": "robocurve/inspect-robots", "subject": "fix(logging): cap the log filename slug so a long task name still writes (#293)", "level": "decoy", "category": "boundary", "summary": "If an evaluation's task name is very long (a few hundred characters), the run finishes all its trials, but then writing the JSON log fails with \"File name too long\". No log file is written, so all results of the run are lost.", "per": {"baseline": {"n": 3, "target": 1, "known": 3}, "bmad": {"n": 3, "target": 1, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 2, "known": 3}, "edge-case-skill": {"n": 3, "target": 2, "known": 3}, "procedural-skill": {"n": 3, "target": 1, "known": 3}, "region-skill": {"n": 3, "target": 2, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "inspect-robots-115859f647", "repo": "robocurve/inspect-robots", "subject": "fix(registry): set the discovery flags only after discovery succeeds (#256)", "level": "none", "category": "state_management", "summary": "If component discovery fails once, for example a builtin module import raises, every later lookup reports that no components are registered (e.g. \"no policy named 'x'; available: []\"). It does not show the original error or try discovery again. The first failu", "per": {"baseline": {"n": 3, "target": 3, "known": 3}, "bmad": {"n": 3, "target": 2, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 1, "known": 1}, "edge-case-skill": {"n": 3, "target": 2, "known": 2}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "inspect-robots-f159082b72", "repo": "robocurve/inspect-robots", "subject": "fix(log): keep NumPy scalars in scene metadata (#547)", "level": "none", "category": "type_conversion", "summary": "Scene metadata values produced with NumPy, such as a random integer from `rng.integers(1, 5)` or a NumPy boolean, are missing from the scene results and the saved evaluation log. The evaluation reports success and shows no warning. Plain Python ints and floats", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 1, "known": 1}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "inspect-robots-9ec4cba302", "repo": "robocurve/inspect-robots", "subject": "fix(approver): reject non-finite values in DeltaLimitApprover to prevent reference state corruption (#376)", "level": "broad", "category": "logic", "summary": "If the first action of a trial in an absolute control mode contains an infinite value, the per-step change limiter lets it through, and every later action in that trial comes out infinite or not-a-number instead of being limited. NaN actions are correctly abor", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "openaugi-a23578562f", "repo": "bitsofchris/openaugi", "subject": "fix: expand ~ in vault path before checking if directory exists", "level": "category", "category": "logic", "summary": "When I set my vault path to something like \"~/Documents/MyVault\", ingestion fails with \"Vault path does not exist: ~/Documents/MyVault\", even though the folder exists. It only works if I write out the full absolute path to my home directory. Both full and incr", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 1}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "token-savior-0522d4a19a", "repo": "Mibayy/token-savior", "subject": "fix(edit): replace_symbol_source no longer deletes Java annotations", "level": "broad", "category": "logic", "summary": "Replacing the source of an annotated Java method (e.g. a `toString` marked `@Override`) with a body that doesn't repeat the annotation removes `@Override` from the file. The same operation on a decorated Python function keeps the decorator. Reading the symbol ", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-a348f7dddc", "repo": "riponcm/projectmem", "subject": "fix(auto-capture): locate a commit at its code, not at .projectmem/ files", "level": "category", "category": "logic", "summary": "After commits that also update the project-memory folder, auto-captured entries list a memory summary file as their location instead of the source file the commit changed. As a result, almost every auto-captured entry is soon reported as \"possibly stale\", even", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-011de8ce73", "repo": "riponcm/projectmem", "subject": "fix(precheck): a blank path is not a file", "level": "none", "category": "boundary", "summary": "Calling the precheck for a single file with an empty path (for example through the MCP precheck_file tool with \"\"), or with a whitespace-only path, lists every failed attempt and open issue in the whole project memory and can even block. Paths with leading or ", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-78e4182e80", "repo": "riponcm/projectmem", "subject": "fix(context,precheck): a retired decision must not resurface", "level": "broad", "category": "logic", "summary": "After I record a new decision that supersedes an older one, summary.md correctly shows only the new decision. The context handed to the agent still lists both the retired decision and its replacement, with nothing to tell them apart. Precheck can also warn abo", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 3}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "routstr-core-0d0c630454", "repo": "Routstr/routstr-core", "subject": "fix(stats): drain settlement on shutdown when the collector never started", "level": "broad", "category": "logic", "summary": "If the stats/analytics outcome writer failed to start (for example, it was unavailable at startup), shutting the node down does not finish pending streaming-request billing settlement. Settlement callbacks registered for in-flight streams never run, so charges", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "routstr-core-87f48e5f6d", "repo": "Routstr/routstr-core", "subject": "fix(messages): only count output_config as reasoning when it has an effort", "level": "broad", "category": "logic", "summary": "I send a /v1/messages request that uses `output_config` only for structured output (a `format`, no effort) to a reasoning-capable model behind the litellm-backed upstream. The upstream call comes out with `reasoning_effort` set to the model's default effort. S", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "mcp-server-synology-a51d8f22e6", "repo": "atom2ueki/mcp-server-synology", "subject": "fix: normalize URLs before matching in verify_ssl_for", "level": "category", "category": "security", "summary": "I set verify_ssl: true for one NAS in settings.json, and the global setting is left at its default of false. When I log in to that NAS with a slightly different URL, certificate verification is skipped. Examples: different capitalisation in the hostname, a tra", "per": {"baseline": {"n": 3, "target": 2, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 3, "known": 3}, "procedural-skill": {"n": 3, "target": 1, "known": 3}, "region-skill": {"n": 3, "target": 2, "known": 3}, "systematic-debugging": {"n": 3, "target": 3, "known": 3}}}, {"id": "routstr-core-541df73727", "repo": "Routstr/routstr-core", "subject": "fix: retry a queued stats row before recovery gives up on the rest", "level": "category", "category": "error_handling", "summary": "After the stats writer hits a continuity loss, a single brief database hiccup while it flushes the backlog causes all queued request outcomes to be thrown away. They never show up in the ledger, and the affected days are marked degraded, even though the databa", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 1}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "token-savior-f2094e78ec", "repo": "Mibayy/token-savior", "subject": "fix(server): stop tool calls from freezing the event loop", "level": "broad", "category": "concurrency", "summary": "When a tool call hits a project whose index is not built yet (subagent calls often do), the MCP server stops responding to all protocol traffic until indexing finishes. The client times out, reports that the MCP server lost its connection, and does not reconne", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}], "later": [{"task": "canvas-mcp-3483e5b5ef", "commit": "e9456c6", "subject": "docs: correct model-facing tool, skill and guidance text (prompt audit 2026-09-23) (#411)", "how": "extract_doc_comment now prefers the JSDoc block directly before `export async function` and falls back to the first block only if there isn't one.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs"]}, {"task": "canvas-mcp-e6b534faa7", "commit": "207f1fb", "subject": "fix(security): scope file transfer credentials to Canvas origin", "how": "Added is_canvas_origin() and a refusal to follow upload confirmation redirects whose joined Location is not on the Canvas origin, so the token is never sent off-host.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "canvas-mcp-e6b534faa7", "commit": "895a9cd", "subject": "fix(security): stop path delimiters from retargeting self-scoped routes", "how": "make_canvas_request now refuses endpoints with a '..' segment (and '?'/'#'), so a self-scoped path can no longer be retargeted to a different route than the one the anonymization gate classified.", "configs": ["baseline", "region-skill"]}, {"task": "freecad-ai-9b15907482", "commit": "d259e88", "subject": "fix(mcp): run tool handlers off the GUI thread; fail pending requests on EOF", "how": "The commit is titled 'fail pending requests on EOF', which matches the stdio client EOF defect; this is inferred from the title because I could not read the diff.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "freecad-ai-fcc8a48e46", "commit": "d259e88", "subject": "fix(mcp): run tool handlers off the GUI thread; fail pending requests on EOF", "how": "Added _fail_pending at the end of _read_loop, so unresolved pending entries get an INTERNAL_ERROR response and their event is set on EOF.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "systematic-debugging"]}, {"task": "inspect-robots-1927ac549d", "commit": "888b8df", "subject": "fix(eval): surface critical sink failures; restore the transcript latch (#543)", "how": "on_eval_end now sets self.path only after a successful os.replace, so a failed write no longer leaves a stale path.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill"]}, {"task": "inspect-robots-1927ac549d", "commit": "8ab9302", "subject": "fix(logging): support NumPy floating scalar types in JsonLogSink _sanitize", "how": "Adds NumPy floating scalar support to _sanitize so np.float32 values no longer make json.dump raise (b1860c1 then covers NumPy int/bool scalars).", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "inspect-robots-1927ac549d", "commit": "b1860c1", "subject": "fix(logging): normalize NumPy integer and Boolean scalars in JSON logs (#504)", "how": "`_sanitize` now converts np.integer and np.bool_ scalars to int and bool.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "mcp-server-synology-a51d8f22e6", "commit": "6eb3bd3", "subject": "Fix Windows ACL audit rejecting the README's own lockdown", "how": "Converted both the current-user SID and the trustee SIDs via win32security.ConvertSidToStringSid instead of str(), so SYSTEM and Administrators now match the allowlist literals.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "diagnosing-bugs"]}, {"task": "openaugi-a23578562f", "commit": "44f619f", "subject": "fix(vault): [[note#heading]] and [[note#^block]] link to the note", "how": "Per its title, makes [[note#heading]] and [[note#^block]] wikilinks resolve to the note instead of a nonexistent 'note#heading.md' document.", "configs": ["baseline", "bmad", "diagnosing-bugs"]}, {"task": "projectmem-78e4182e80", "commit": "bbe62a8", "subject": "fix(mcp): precheck judges the project, not the server's directory", "how": "Passed root to _git_recent_changes and made MCP precheck_file pass root=_root_for(project) into _analyze_files, the same change as the candidate's.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "routstr-core-541df73727", "commit": "d707c98", "subject": "fix: publish recorded analytics across collector interruptions", "how": "Removed the `_loss_pending` break from `_persist`, so the in-flight row keeps retrying instead of being abandoned when an unrelated loss is declared.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "systematic-debugging"]}], "totals": {"runs": 399, "agent_cost": 192.89, "judge_cost": 42.6, "judgments": 114}, "prompt": "You are reviewing a snapshot of a software repository (the current directory) to find real bugs before it ships.\n\nScope: these files:\n- src/inspect_robots/logging/json_log.py\nA maintainer suspects at least one real defect in this code. They are not sure what kind; it may be related to one of: (limits and boundary values); (data types, encoding or conversion); (missing or empty values).\n\nFocus on the code in scope, but read anything else in the repository you need for context: callers, tests, configuration, documentation.\n\nWhat counts as a bug: code that behaves incorrectly. That includes wrong results, crashes or unhandled errors, mishandled edge cases, security problems, resource leaks, concurrency problems and broken API contracts.\nWhat does not count: style, naming, missing documentation, micro-optimisations, and hypothetical issues with no plausible trigger.\n\nYou may run code and tests to confirm a suspicion. Do not use the network. Fix every bug you are confident about directly in the code, with the smallest change that fixes it, and add or update tests for it where the project has tests. Revert any other experiments: the changes you leave in the working copy are part of your result.\n\nFinish with a report in exactly this Markdown format. Put the most important finding first and list at most 10 findings. False alarms count against you, so if nothing is solid, say that you found nothing you are confident about.\n\n## Findings\n### 1. <short title>\n- Location: <path>:<start_line>-<end_line> (<function or class>)\n- Severity: critical | high | medium | low\n- Confidence: <0.0-1.0>\n- What is wrong: <explanation>\n- Trigger: <inputs or conditions that expose it>\n- Suggested fix: <concrete change>\n"};
 const NS = "http://www.w3.org/2000/svg";
-const LABEL = {"baseline": "Без надстроек", "procedural-skill": "procedural-skill", "edge-case-skill": "edge-case-skill", "bmad": "BMAD", "region-skill": "region-skill", "diagnosing-bugs": "diagnosing-bugs", "systematic-debugging": "systematic-debugging"};
+const LABEL = {"baseline": "baseline", "procedural-skill": "procedural-skill", "edge-case-skill": "edge-case-skill", "bmad": "BMAD", "region-skill": "region-skill", "diagnosing-bugs": "diagnosing-bugs", "systematic-debugging": "systematic-debugging"};
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(NS, tag);
@@ -359,7 +381,7 @@ function h(tag, attrs = {}, parent, text) {
   return e;
 }
 const pct = x => Math.round(x * 100) + "%";
-const pp = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(Math.round(x * 100)) + " п.п.";
+const pp = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(Math.round(x * 100)) + " pp";
 
 // ---------- tooltip
 const tt = document.getElementById("tt");
@@ -390,19 +412,19 @@ function hbar(g, x0, y, w, hgt, fill) {
 (function tiles() {
   const T = DATA.totals, root = document.getElementById("tiles");
   const repos = new Set(DATA.tasks.map(t => t.repo)).size;
-  [["Реальных багов", DATA.tasks.length, "проверены тестами"], ["Репозиториев", repos, "Python, написаны с агентами"],
-   ["Конфигураций", DATA.configs.length, "одна модель: Opus 5.5"], ["Прогонов", T.runs, "по 3 на задачу и конфигурацию"],
-   ["Стоимость", "$" + Math.round(T.agent_cost + T.judge_cost), `агенты $${Math.round(T.agent_cost)}, судья $${Math.round(T.judge_cost)}`]
+  [["Real bugs", DATA.tasks.length, "verified by tests"], ["Repositories", repos, "Python, written with agents"],
+   ["Configurations", DATA.configs.length, "one model: Opus 5.5"], ["Runs", T.runs, "3 per task and configuration"],
+   ["Cost", "$" + Math.round(T.agent_cost + T.judge_cost), `agents $${Math.round(T.agent_cost)}, judge $${Math.round(T.judge_cost)}`]
   ].forEach(([l, v, n]) => { const d = h("div", {class: "tile"}, root); h("div", {class: "label"}, d, l); h("div", {class: "value"}, d, String(v)); h("div", {class: "note"}, d, n); });
 })();
 
 // ---------- pipeline diagram
 (function pipeline() {
-  const steps = [["Поиск", "1000 репозиториев", 0], ["Добыча фиксов", "фиксы с тестами", 0], ["Проверка тестами", "баг воспроизводится", 0],
-                 ["Курация", "настоящий баг?", 1], ["Калибровка", "подбор подсказки", 1], ["Прогон агентов", "5 конфигураций × 3", 1],
-                 ["Судья", "оценка отчётов", 1]];
+  const steps = [["Search", "1,000 repositories", 0], ["Mine fixes", "fixes with tests", 0], ["Verify", "bug reproduces", 0],
+                 ["Curate", "a real bug?", 1], ["Calibrate", "pick the hint", 1], ["Run agents", "7 configs × 3", 1],
+                 ["Judge", "grade reports", 1]];
   const W = 1090, H = 150, bw = 138, gap = (W - 20 - bw * steps.length) / (steps.length - 1);
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Схема конвейера: поиск, добыча фиксов, проверка тестами, курация, калибровка, прогон агентов, судья"});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Pipeline: search, mine fixes, verify, curate, calibrate, run agents, judge"});
   el("defs", {}, svg).innerHTML = `<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--axis)"/></marker>`;
   steps.forEach(([t, s, kind], i) => {
     const x = 10 + i * (bw + gap), y = 34;
@@ -413,15 +435,15 @@ function hbar(g, x0, y, w, hgt, fill) {
     txt(svg, x + 16, y + 52, s, {fill: "var(--text-secondary)", "font-size": 12});
     txt(svg, x + 16, y - 10, String(i + 1), {fill: "var(--text-secondary)", "font-size": 12});
   });
-  txt(svg, 10, H - 12, "Шаги 1–5 строят набор задач (один раз), шаги 6–7 сравнивают конфигурации.", {fill: "var(--text-secondary)", "font-size": 12});
+  txt(svg, 10, H - 12, "Steps 1–5 build the task set (once); steps 6–7 compare the configurations.", {fill: "var(--text-secondary)", "font-size": 12});
   document.getElementById("pipeline").appendChild(svg);
 })();
 
 // ---------- funnel
 (function funnel() {
-  const rows = [["Фиксов с тестами проверено", 114], ["Тесты подтвердили баг", 84], ["Прошли курацию (с резервом)", 46], ["Не слишком лёгкие", 23], ["В сравнении", 19]];
+  const rows = [["Fixes with tests checked", 114], ["Tests confirmed the bug", 84], ["Passed curation (incl. reserve)", 46], ["Not too easy", 23], ["In the comparison", 19]];
   const W = 640, rowH = 34, L = 220, max = 114, H = rows.length * rowH + 10;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Воронка отбора задач"});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Task selection funnel"});
   rows.forEach(([l, v], i) => {
     const y = 6 + i * rowH, w = (W - L - 60) * v / max;
     txt(svg, 0, y + 16, l, {fill: "var(--text-secondary)"});
@@ -435,10 +457,10 @@ function hbar(g, x0, y, w, hgt, fill) {
 // ---------- timeline illustration
 (function timeline() {
   const W = 1000, H = 210;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "История коммитов: снимок до фикса, фикс, поздние исправления"});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Commit history: snapshot before the fix, the fix, later fixes"});
   const y = 92;
   el("line", {x1: 30, y1: y, x2: W - 30, y2: y, stroke: "var(--axis)", "stroke-width": 2}, svg);
-  const pts = [[110, "родитель фикса", "снимок кода для агента"], [330, "коммит-фикс", "целевой баг (ответ)"], [560, "позже", "другие исправления"], [740, "позже", "другие исправления"], [920, "сегодня", "HEAD"]];
+  const pts = [[110, "fix parent", "code snapshot for the agent"], [330, "fix commit", "target bug (the answer)"], [560, "later", "other fixes"], [740, "later", "other fixes"], [920, "today", "HEAD"]];
   pts.forEach(([x, a, b], i) => {
     el("circle", {cx: x, cy: y, r: 8, fill: i === 0 ? "var(--series-1)" : i === 1 ? "var(--series-2)" : "var(--surface-1)", stroke: i > 1 ? "var(--axis)" : "var(--surface-1)", "stroke-width": 2}, svg);
     txt(svg, x, y + 30, a, {"text-anchor": "middle", "font-weight": 600});
@@ -450,30 +472,30 @@ function hbar(g, x0, y, w, hgt, fill) {
     txt(svg, (x1 + x2) / 2, yy - 10, label, {"text-anchor": "middle", "font-weight": 600});
     if (sub) txt(svg, (x1 + x2) / 2, yy - 28, sub, {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
   };
-  br(70, 150, 52, "агент видит", "без истории git");
-  br(290, 960, 52, "судья видит фикс и всё, что было после", "ищет совпадения находок с поздними фиксами");
-  txt(svg, 30, H - 14, "«Целевой баг» — тот, что исправил коммит-фикс. «Известный баг» — целевой или любой, который авторы исправили позже в тех же файлах.", {fill: "var(--text-secondary)", "font-size": 12});
+  br(70, 150, 52, "agent sees", "no git history");
+  br(290, 960, 52, "judge sees the fix and everything after it", "matches findings against later fixes");
+  txt(svg, 30, H - 14, "The target bug is the one the fix commit fixed. A known bug is the target or any bug the maintainers fixed later in the same files.", {fill: "var(--text-secondary)", "font-size": 12});
   document.getElementById("timeline").appendChild(svg);
 })();
 
 // ---------- hint ladder
 (function ladder() {
-  const lv = [["none", "Без подсказки", "Только список файлов: «найди баги в этих файлах»."],
-    ["decoy", "Три варианта", "Может быть связано с одним из: границы и предельные значения; типы, кодировки, преобразования; отсутствующие или пустые значения."],
-    ["broad", "Широкая тема", "Связано с границами и предельными значениями."],
-    ["category", "Категория", "Связано с неограниченной длиной входных данных."],
-    ["area", "Область", "В том, как имя JSON-лога строится из имени задачи."]];
+  const lv = [["none", "No hint", "Only the file list: \u201cfind bugs in these files\u201d."],
+    ["decoy", "Three options", "May be related to one of: limits and boundary values; data types, encoding or conversion; missing or empty values."],
+    ["broad", "Broad topic", "Related to limits and boundary values."],
+    ["category", "Category", "Related to unbounded input length."],
+    ["area", "Area", "In how the JSON log file name is built from the task name."]];
   const counts = {}; DATA.tasks.forEach(t => counts[t.level] = (counts[t.level] || 0) + 1);
   const W = 1000, rowH = 46, H = lv.length * rowH + 30;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Уровни подсказки от слабой к сильной"});
-  txt(svg, 0, 14, "слабее", {fill: "var(--text-secondary)", "font-size": 12});
-  txt(svg, 0, H - 4, "сильнее", {fill: "var(--text-secondary)", "font-size": 12});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Hint levels from weakest to strongest"});
+  txt(svg, 0, 14, "weaker", {fill: "var(--text-secondary)", "font-size": 12});
+  txt(svg, 0, H - 4, "stronger", {fill: "var(--text-secondary)", "font-size": 12});
   lv.forEach(([k, name, ex], i) => {
     const yy = 22 + i * rowH, indent = 60 + i * 26;
     el("rect", {x: indent, y: yy, width: W - indent - 150, height: rowH - 8, rx: 8, fill: "var(--surface-2)", stroke: "var(--border)"}, svg);
     txt(svg, indent + 12, yy + 16, name, {"font-weight": 600});
     txt(svg, indent + 12, yy + 32, ex.length > 105 ? ex.slice(0, 104) + "…" : ex, {fill: "var(--text-secondary)", "font-size": 12});
-    const n = counts[k] || 0, word = n % 10 === 1 && n % 100 !== 11 ? "задача" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "задачи" : "задач";
+    const n = counts[k] || 0, word = n === 1 ? "task" : "tasks";
     txt(svg, W - 140, yy + 24, `${n} ${word}`, {"font-weight": 600});
   });
   el("line", {x1: 30, y1: 24, x2: 30, y2: H - 18, stroke: "var(--axis)", "stroke-width": 1.5, "marker-end": "url(#arr)"}, svg);
@@ -484,13 +506,13 @@ function hbar(g, x0, y, w, hgt, fill) {
 // ---------- config cards
 (function cards() {
   const info = {
-    "baseline": ["Claude Code как есть", "Никаких скиллов и плагинов. Точка отсчёта."],
-    "procedural-skill": ["Скилл verify-before-reporting", "Методика: каждую подозрительную находку подтвердить по коду, по возможности запуском, и только потом включать в отчёт."],
-    "edge-case-skill": ["Скилл edge-case-hunt", "Методика: сравнить, что функция обещает и что делает, затем перебрать классы входов, где реализации обычно ломаются: пустые, граничные, неверные типы."],
-    "bmad": ["Фреймворк BMAD Method 7.2.1", "26 скиллов BMAD (core-tools + method) и рантайм _bmad в проекте. CLAUDE.md просит запустить bmad-review на файлах задачи."],
-    "region-skill": ["Скилл analyzing-by-region", "Сторонний скилл с GitHub (stilletto/analyzing-by-region): разбить систему на регионы, проанализировать каждый, затем стыки между ними."],
-    "diagnosing-bugs": ["Скилл diagnosing-bugs (mattpocock/skills)", "Самый популярный скилл отладки (~1 млн установок): сначала тест, который воспроизводит баг, потом гипотезы, фикс и регрессионный тест."],
-    "systematic-debugging": ["Скилл systematic-debugging (obra/superpowers)", "Самый известный скилл-методика отладки: «никаких фиксов без поиска первопричины», 4 фазы — причина, сравнение с рабочим кодом, гипотеза, фикс с тестом."]
+    "baseline": ["Plain Claude Code", "No skills, no plugins. The reference point."],
+    "procedural-skill": ["Skill verify-before-reporting (ours)", "Method: confirm every suspected finding against the code, by running it where possible, before putting it in the report."],
+    "edge-case-skill": ["Skill edge-case-hunt (ours)", "Method: compare what a function promises with what it does, then go through the input classes where implementations usually break: empty, boundary, wrong type."],
+    "bmad": ["BMAD Method 7.2.1 framework", "26 BMAD skills (core-tools + method) and the _bmad runtime in the project. CLAUDE.md asks the agent to run bmad-review on the task files."],
+    "region-skill": ["Skill analyzing-by-region", "Public skill (stilletto/analyzing-by-region): split the system into regions, analyse each one exhaustively, then the seams between them."],
+    "diagnosing-bugs": ["Skill diagnosing-bugs (mattpocock/skills)", "The most-installed debugging skill (~1M installs): first a test that reproduces the bug, then hypotheses, the fix and a regression test."],
+    "systematic-debugging": ["Skill systematic-debugging (obra/superpowers)", "The best-known debugging method skill: \u201cno fixes without root cause investigation first\u201d, in 4 phases: root cause, comparison with working code, hypothesis, fix with a test."]
   };
   const root = document.getElementById("cfgCards");
   DATA.configs.forEach(c => {
@@ -499,8 +521,8 @@ function hbar(g, x0, y, w, hgt, fill) {
     h("div", {class: "meta"}, d, info[c.name][0]);
     h("p", {style: "font-size:13.5px"}, d, info[c.name][1]);
     const m = h("div", {class: "meta"}, d);
-    m.textContent = c.name === "baseline" ? `$${c.cost_mean.toFixed(2)} за прогон` :
-      `скилл вызван в ${pct(c.skill_use_rate)} · цена ×${c.cost_ratio.toFixed(2)}`;
+    m.textContent = c.name === "baseline" ? `$${c.cost_mean.toFixed(2)} per run` :
+      `skill invoked in ${pct(c.skill_use_rate)} of runs · cost ×${c.cost_ratio.toFixed(2)}`;
   });
 })();
 
@@ -508,7 +530,7 @@ function hbar(g, x0, y, w, hgt, fill) {
 (function barKnown() {
   const C = DATA.configs, W = 780, rowH = 44, L = 170, R = 90, top = 26, H = top + C.length * rowH + 26;
   const x = v => L + (W - L - R) * v;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Доля прогонов, нашедших известный баг, по конфигурациям"});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Share of runs that found a known bug, by configuration"});
   [0, .25, .5, .75, 1].forEach(t => {
     el("line", {x1: x(t), y1: top - 6, x2: x(t), y2: H - 22, stroke: t ? "var(--grid)" : "var(--axis)", "stroke-width": 1}, svg);
     txt(svg, x(t), H - 6, pct(t), {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
@@ -522,12 +544,12 @@ function hbar(g, x0, y, w, hgt, fill) {
     el("line", {x1: x(lo), y1: yy + 14, x2: x(hi), y2: yy + 14, stroke: "var(--text-primary)", "stroke-width": 1.5}, g);
     [lo, hi].forEach(v => el("line", {x1: x(v), y1: yy + 9, x2: x(v), y2: yy + 19, stroke: "var(--text-primary)", "stroke-width": 1.5}, g));
     txt(svg, x(hi) + 8, yy + 19, pct(c.known_any), {"font-weight": 600});
-    bindTip(g, () => [[pct(c.known_any), "нашли известный баг"], [`${pct(lo)} – ${pct(hi)}`, "95% интервал"],
-      [pct(c.found_strict), "из них целевой баг"], [c.known_other.toFixed(2), "исправленных позже на прогон"], [`$${c.cost_mean.toFixed(2)}`, "за прогон"]]);
+    bindTip(g, () => [[pct(c.known_any), "found a known bug"], [`${pct(lo)} – ${pct(hi)}`, "95% interval"],
+      [pct(c.found_strict), "found the target bug"], [c.known_other.toFixed(2), "later-fixed bugs per run"], [`$${c.cost_mean.toFixed(2)}`, "per run"]]);
   });
   const b = C[0].known_any;
   el("line", {x1: x(b), y1: top - 10, x2: x(b), y2: H - 22, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}, svg);
-  txt(svg, x(b) + 6, top - 12, `без надстроек ${pct(b)}`, {fill: "var(--text-secondary)", "font-size": 12});
+  txt(svg, x(b) + 6, top - 12, `baseline ${pct(b)}`, {fill: "var(--text-secondary)", "font-size": 12});
   document.getElementById("barKnown").appendChild(svg);
 })();
 
@@ -548,19 +570,19 @@ function deltaPlot(id, key, title) {
     el("rect", {x: L, y: yy - 16, width: W - L - R, height: rowH - 6, fill: "transparent"}, g);
     el("line", {x1: x(a), y1: yy, x2: x(b), y2: yy, stroke: "var(--series-1)", "stroke-width": 2, "stroke-linecap": "round"}, g);
     el("circle", {cx: x(d), cy: yy, r: 5.5, fill: sig ? "var(--series-1)" : "var(--surface-1)", stroke: "var(--series-1)", "stroke-width": 2, class: "mark"}, g);
-    txt(svg, Math.min(x(b) + 8, W - 70), yy - 9, pp(d) + (sig ? " · значимо" : ""), {"font-size": 12, fill: sig ? "var(--text-primary)" : "var(--text-secondary)", "font-weight": sig ? 600 : 400});
-    bindTip(g, () => [[pp(d), "разница с baseline"], [`${pp(a)} … ${pp(b)}`, "95% интервал"], [sig ? "интервал не пересекает ноль" : "в пределах шума", ""]]);
+    txt(svg, Math.min(x(b) + 8, W - 70), yy - 9, pp(d) + (sig ? " · significant" : ""), {"font-size": 12, fill: sig ? "var(--text-primary)" : "var(--text-secondary)", "font-weight": sig ? 600 : 400});
+    bindTip(g, () => [[pp(d), "difference from baseline"], [`${pp(a)} … ${pp(b)}`, "95% interval"], [sig ? "interval does not cross zero" : "within noise", ""]]);
   });
   document.getElementById(id).appendChild(svg);
 }
-deltaPlot("deltaTarget", "d_found", "Целевой баг");
-deltaPlot("deltaKnown", "d_known", "Известный баг (целевой или исправленный позже)");
+deltaPlot("deltaTarget", "d_found", "Target bug");
+deltaPlot("deltaKnown", "d_known", "Known bug (target or fixed later)");
 
 // ---------- numbers table
 (function numTable() {
   const t = h("table", {}, document.getElementById("numTable"));
   const head = h("tr", {}, h("thead", {}, t));
-  ["Конфигурация", "Целевой баг", "Известный баг", "Δ известных", "Оценка 0–10", "Ложных / прогон", "Скилл вызван", "$ / прогон", "Время ×"].forEach((c, i) => h("th", {class: i ? "num" : ""}, head, c));
+  ["Configuration", "Target bug", "Known bug", "Δ known", "Score 0–10", "False / run", "Skill invoked", "$ / run", "Time ×"].forEach((c, i) => h("th", {class: i ? "num" : ""}, head, c));
   const tb = h("tbody", {}, t);
   DATA.configs.forEach(c => {
     const r = h("tr", {}, tb);
@@ -573,7 +595,7 @@ deltaPlot("deltaKnown", "d_known", "Известный баг (целевой и
 (function heat() {
   const C = DATA.configs.map(c => c.name), T = DATA.tasks;
   const W = 960, L = 290, top = 54, cw = (W - L) / C.length, ch = 30, H = top + T.length * ch + 6;
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Тепловая карта: сколько из трёх прогонов нашли известный баг, по задачам и конфигурациям"});
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Heatmap: how many of three runs found a known bug, by task and configuration"});
   C.forEach((n, j) => { const lab = LABEL[n], k = lab.length > 12 ? lab.lastIndexOf("-") + 1 : 0; const lines = k ? [lab.slice(0, k), lab.slice(k)] : [lab];
     lines.forEach((ln, li) => txt(svg, L + j * cw + cw / 2, top - 12 - (lines.length - 1 - li) * 15, ln, {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12.5})); });
   let prev = "";
@@ -588,20 +610,20 @@ deltaPlot("deltaKnown", "d_known", "Известный баг (целевой и
       const g = el("g", {}, svg);
       el("rect", {x: L + j * cw + 1, y: yy + 1, width: cw - 2, height: ch - 2, rx: 4, fill: `var(--ramp-${k})`, class: "mark"}, g);
       txt(g, L + j * cw + cw / 2, yy + 19, `${p.known}/${p.n}`, {"text-anchor": "middle", fill: `var(--ramp-ink-${k})`, "font-size": 12.5, "font-weight": k ? 600 : 400});
-      bindTip(g, () => [[`${p.known} из ${p.n}`, "нашли известный баг"], [`${p.target} из ${p.n}`, "нашли целевой баг"], [LABEL[n], ""], [t.id, ""]]);
+      bindTip(g, () => [[`${p.known} of ${p.n}`, "found a known bug"], [`${p.target} of ${p.n}`, "found the target bug"], [LABEL[n], ""], [t.id, ""]]);
     });
   });
   document.getElementById("heat").appendChild(svg);
   const lg = document.getElementById("heatLegend");
-  [0, 1, 2, 3].forEach(k => { const s = h("span", {}, lg); h("span", {class: "sw", style: `background:var(--ramp-${k})`}, s); s.appendChild(document.createTextNode(`${k} из 3`)); });
-  h("span", {class: "muted"}, lg, "· справа от названия — уровень подсказки");
+  [0, 1, 2, 3].forEach(k => { const s = h("span", {}, lg); h("span", {class: "sw", style: `background:var(--ramp-${k})`}, s); s.appendChild(document.createTextNode(`${k} of 3`)); });
+  h("span", {class: "muted"}, lg, "· the hint level is shown next to the task name");
 })();
 
 // ---------- task list
 (function taskList() {
   const t = h("table", {}, document.getElementById("taskList"));
   const head = h("tr", {}, h("thead", {}, t));
-  ["Задача", "Репозиторий", "Коммит-фикс", "Подсказка", "Симптом"].forEach(c => h("th", {}, head, c));
+  ["Task", "Repository", "Fix commit", "Hint", "Symptom"].forEach(c => h("th", {}, head, c));
   const tb = h("tbody", {}, t);
   DATA.tasks.forEach(x => { const r = h("tr", {}, tb);
     h("td", {class: "mono"}, r, x.id); h("td", {}, r, x.repo); h("td", {}, r, x.subject); h("td", {}, r, x.level); h("td", {class: "muted"}, r, x.summary); });
@@ -613,25 +635,25 @@ deltaPlot("deltaKnown", "d_known", "Известный баг (целевой и
   DATA.later.forEach(b => {
     const d = h("details", {}, root), s = h("summary", {}, d);
     h("span", {class: "s-title"}, s, b.subject || b.commit);
-    h("span", {class: "s-short"}, s, `${b.task.replace(/-[0-9a-f]{10}$/, "")} · нашли ${b.configs.length} из ${DATA.configs.length} конфигураций`);
+    h("span", {class: "s-short"}, s, `${b.task.replace(/-[0-9a-f]{10}$/, "")} · found by ${b.configs.length} of ${DATA.configs.length} configurations`);
     const body = h("div", {class: "body"}, d);
-    const p1 = h("p", {}, body); p1.appendChild(document.createTextNode("Коммит авторов: ")); h("code", {}, p1, b.commit);
-    p1.appendChild(document.createTextNode(` (задача ${b.task})`));
-    h("p", {}, body, "Что изменил коммит, по словам судьи: " + b.how);
-    h("p", {class: "muted"}, body, "Нашли: " + b.configs.map(n => LABEL[n]).join(", "));
+    const p1 = h("p", {}, body); p1.appendChild(document.createTextNode("Maintainers' commit: ")); h("code", {}, p1, b.commit);
+    p1.appendChild(document.createTextNode(` (task ${b.task})`));
+    h("p", {}, body, "What the commit changed, per the judge: " + b.how);
+    h("p", {class: "muted"}, body, "Found by: " + b.configs.map(n => LABEL[n]).join(", "));
   });
   const note = h("p", {class: "muted"}, root);
-  note.textContent = "Ещё примерно 0.9 находки на прогон судья считает реальными, но авторы их не исправляли. Это могут быть баги, которые до сих пор есть в проектах, или ошибки судьи.";
+  note.textContent = "About 0.9 more findings per run are real according to the judge but were never fixed by the maintainers. They may be bugs still present in the projects, or judge mistakes.";
 })();
 
 // ---------- costs
 (function costs() {
   const T = DATA.totals;
-  document.getElementById("costShort").textContent = `$${Math.round(T.agent_cost + T.judge_cost)} на сравнение, плюс подготовка набора`;
+  document.getElementById("costShort").textContent = `$${Math.round(T.agent_cost + T.judge_cost)} for the comparison, plus building the task set`;
   const body = document.getElementById("costBody"), t = h("table", {}, body), tb = h("tbody", {}, t);
-  [[`Агенты (прогонов: ${T.runs})`, T.agent_cost], [`Судья (оценок: ${T.judgments}, последняя переоценка)`, T.judge_cost]].concat(
-    DATA.configs.map(c => [`  из них ${LABEL[c.name]}`, c.cost_sum])).forEach(([l, v]) => { const r = h("tr", {}, tb); h("td", {}, r, l); h("td", {class: "num"}, r, "$" + v.toFixed(2)); });
-  h("p", {class: "muted"}, body, "Подготовка набора (курация, калибровка подсказок, резерв) стоила ещё около $110. Цены — оценка Claude Code в долларах API, а не счёт по подписке.");
+  [[`Agents (${T.runs} runs)`, T.agent_cost], [`Judge (${T.judgments} gradings, latest pass)`, T.judge_cost]].concat(
+    DATA.configs.map(c => [`  of which ${LABEL[c.name]}`, c.cost_sum])).forEach(([l, v]) => { const r = h("tr", {}, tb); h("td", {}, r, l); h("td", {class: "num"}, r, "$" + v.toFixed(2)); });
+  h("p", {class: "muted"}, body, "Building the task set (curation, hint calibration, reserve) cost about $110 more. Prices are Claude Code's estimate in API dollars, not a subscription bill.");
 })();
 
 // ---------- theme toggle
