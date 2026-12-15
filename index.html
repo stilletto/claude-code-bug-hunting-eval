@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Помогают ли скиллы Claude Code находить баги — отчёт bugeval</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --surface-2: #f3f3f3;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230;
+  --ramp-0: #efefef; --ramp-1: #84b9f3; --ramp-2: #257de0; --ramp-3: #0f4a96;
+  --ramp-ink-0: #666666; --ramp-ink-1: #0b0b0b; --ramp-ink-2: #ffffff; --ramp-ink-3: #ffffff;
+  --good: #006c10; --critical: #dc3c3d; --accent-wash: rgba(37,125,224,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --surface-2: #222222;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624;
+    --ramp-0: #2a2a2a; --ramp-1: #1757ac; --ramp-2: #338ced; --ramp-3: #9dc8f7;
+    --ramp-ink-0: #9c9c9c; --ramp-ink-1: #ffffff; --ramp-ink-2: #ffffff; --ramp-ink-3: #0b0b0b;
+    --good: #53c556; --critical: #eb6263; --accent-wash: rgba(51,140,237,0.12);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --surface-2: #222222;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624;
+  --ramp-0: #2a2a2a; --ramp-1: #1757ac; --ramp-2: #338ced; --ramp-3: #9dc8f7;
+  --ramp-ink-0: #9c9c9c; --ramp-ink-1: #ffffff; --ramp-ink-2: #ffffff; --ramp-ink-3: #0b0b0b;
+  --good: #53c556; --critical: #eb6263; --accent-wash: rgba(51,140,237,0.12);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; font-weight: 650; }
+h2 { font-size: 21px; margin: 44px 0 6px; font-weight: 650; }
+h3 { font-size: 16px; margin: 22px 0 6px; font-weight: 600; }
+p { margin: 8px 0; }
+.sub { color: var(--text-secondary); margin: 0 0 18px; }
+.lead { color: var(--text-secondary); margin-top: 0; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+.answer { border-left: 4px solid var(--series-1); }
+.answer strong.big { font-size: 18px; display: block; margin-bottom: 4px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.tile .note { color: var(--text-secondary); font-size: 12px; }
+details { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; margin: 8px 0; }
+details > summary { cursor: pointer; padding: 10px 14px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; color: var(--text-secondary); font-size: 12px; transition: transform .15s; display: inline-block; }
+details[open] > summary::before { transform: rotate(90deg); }
+details > summary:hover { background: var(--accent-wash); border-radius: 10px; }
+details > summary .s-title { font-weight: 600; }
+details > summary .s-short { color: var(--text-secondary); }
+details > .body { padding: 2px 16px 14px 36px; }
+details details { background: var(--surface-2); }
+.plain { background: transparent; border: 0; }
+.plain > summary { padding-left: 0; }
+.plain > .body { padding-left: 22px; }
+code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+pre { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 12.5px; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cfgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+.cfg h4 { margin: 0 0 4px; font-size: 15px; }
+.cfg .meta { color: var(--text-secondary); font-size: 13px; }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-secondary); font-size: 13px; margin: 6px 0; align-items: center; }
+.legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.callouts { margin: 6px 0 0; padding-left: 20px; }
+.callouts li { margin: 4px 0; }
+.muted { color: var(--text-secondary); }
+.tt { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+  max-width: 320px; opacity: 0; transition: opacity .08s; }
+.tt .v { font-weight: 650; font-size: 15px; }
+.tt .k { color: var(--text-secondary); }
+[data-hit] { cursor: default; outline: none; }
+[data-hit]:hover .mark, [data-hit]:focus .mark { opacity: .82; }
+[data-hit]:focus-visible .mark { stroke: var(--text-primary); stroke-width: 2; }
+.theme-btn { position: fixed; top: 14px; right: 14px; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+.toc a { color: var(--text-secondary); text-decoration: none; font-size: 13px; border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; background: var(--surface-1); }
+.toc a:hover { color: var(--text-primary); }
+footer { color: var(--text-secondary); font-size: 13px; margin-top: 48px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<button class="theme-btn" id="themeBtn" type="button">Тема</button>
+<main>
+
+<h1>Помогают ли скиллы и фреймворки Claude Code находить баги?</h1>
+<p class="sub">Эксперимент bugeval, 9–14 декабря 2026. 19 реальных багов из 8 открытых репозиториев, 7 конфигураций Claude Code, по 3 прогона на каждую пару.</p>
+<nav class="toc">
+  <a href="#answer">Коротко</a><a href="#how">Как тестировали</a><a href="#task">Одна задача</a>
+  <a href="#configs">Что сравнивали</a><a href="#results">Результаты</a><a href="#tasks">По задачам</a>
+  <a href="#found">Что ещё нашли</a><a href="#caveats">Оговорки</a>
+</nav>
+
+<section id="answer">
+<div class="card answer">
+  <strong class="big">Нет. Ни одна конфигурация не нашла баги лучше Claude Code без дополнений.</strong>
+  Пять из шести находят известные баги <b>реже</b>: diagnosing-bugs и systematic-debugging на 15 п.п., edge-case-skill на 12 п.п. (значимо), procedural-skill и region-skill на 10–11 п.п. (на грани значимости).
+  BMAD держится на уровне чистого Claude Code, но стоит в 1.5 раза дороже.
+</div>
+<div class="tiles" id="tiles"></div>
+<details>
+  <summary><span class="s-title">Какой вопрос задавали</span><span class="s-short">кратко: делают ли надстройки агента лучше в поиске багов</span></summary>
+  <div class="body">
+    <p>Вокруг Claude Code много надстроек: скиллы с методиками ревью, фреймворки вроде BMAD, плагины. Все обещают, что агент будет находить больше ошибок. Мы проверили это на реальных багах, которые авторы проектов действительно исправили, а не на синтетических примерах.</p>
+    <p>Агент получает код <b>до</b> исправления и задание найти баги. Мы смотрим, нашёл ли он тот баг, который исправили авторы, а также другие баги, которые авторы исправили позже.</p>
+  </div>
+</details>
+</section>
+
+<section id="how">
+<h2>Как тестировали</h2>
+<p class="lead">От тысячи репозиториев до 19 проверенных задач, затем прогон агентов и оценка судьёй. Нажмите на этап, чтобы раскрыть подробности.</p>
+<div class="card chart" id="pipeline"></div>
+<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>скрипты, git и Docker</span><span><span class="sw" style="background:var(--series-2)"></span>работает Claude</span></div>
+
+<details>
+  <summary><span class="s-title">1. Поиск репозиториев</span><span class="s-short">малоизвестные Python-проекты, написанные с агентами</span></summary>
+  <div class="body">
+    <ul>
+      <li>GitHub: Python, 40–1500 звёзд, созданы в 2025–2026, обновлялись после 1 ноября 2026, не форки. Взяли 1000 таких репозиториев.</li>
+      <li>В 465 из них есть коммиты с <code>Co-Authored-By: Claude</code>, то есть проекты пишутся с агентом.</li>
+      <li>Исключили проекты, которым для тестов нужны GPU, FreeCAD, Home Assistant, базы данных или внешние сервисы.</li>
+      <li>Популярные проекты (&gt;1500★) не брали: модель с большей вероятностью видела их при обучении.</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">2. Добыча фиксов</span><span class="s-short">коммиты-исправления с тестами, сделанные после даты среза знаний модели</span></summary>
+  <div class="body">
+    <ul>
+      <li>Фикс меняет 1–3 файла кода и добавляет тесты. Сделан после 1 июля 2026, то есть после даты среза знаний Opus 5.5, поэтому модель не могла видеть его при обучении.</li>
+      <li>Без фиксов, которые потом дорабатывали или откатывали, и без слишком свежих, менее 21 дня до последнего коммита.</li>
+      <li>Файлы фикса не длиннее 1200 строк: задача должна быть «маленькой».</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">3. Проверка тестами</span><span class="s-short">тесты из фикса падают до него и проходят после, в офлайн-контейнере</span></summary>
+  <div class="body">
+    <p>Как в SWE-bench. К коду <b>до</b> фикса добавляются тесты из коммита: они должны упасть, значит баг на месте. Потом применяется сам фикс: те же тесты должны пройти, значит исправлен именно он. Всё идёт в Docker без сети.</p>
+    <p>Кандидаты, у которых тест падает только на импорте, а не на самом баге, не брали.</p>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">4. Курация</span><span class="s-short">Claude отсеивает новые функции, обновления зависимостей и спорные случаи</span></summary>
+  <div class="body">
+    <p>Тесты не отличают баг от новой функции. Claude Code (Opus 5.5) читает фикс в контексте истории и отвечает: это настоящий баг? Видно ли его по коду до фикса? Не доделывали ли фикс потом? Задачи с уверенностью ниже 0.7 отбрасывались.</p>
+    <p>Заодно куратор пишет описание бага, симптом и подсказки разной точности. Подсказки нужны на следующем шаге.</p>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">5. Калибровка подсказки</span><span class="s-short">подбираем подсказку, при которой Claude без надстроек почти промахивается</span></summary>
+  <div class="body">
+    <p>Если баг слишком лёгкий, его находят все конфигурации и разницы не видно. Если слишком трудный, его не находит никто. Поэтому для каждой задачи Claude Code без надстроек прогонялся по 2 раза на подсказках от самой слабой до самой сильной. Задаче назначалась самая сильная подсказка, на которой он ещё промахивался.</p>
+    <p>Задачи, которые находились совсем без подсказки, выбывали как слишком лёгкие. Таких было много: 14 из 29 в первой партии и 5 из 7 в резерве.</p>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">6. Прогон агентов</span><span class="s-short">7 конфигураций × 19 задач × 3 повтора = 399 прогонов, каждый в своём контейнере</span></summary>
+  <div class="body">
+    <ul>
+      <li>Каждый прогон — одноразовый Docker-контейнер со снимком кода <b>до</b> фикса, без истории git. Агент может запускать тесты и ставить пакеты.</li>
+      <li>Задание: найти баги в указанных файлах, исправить уверенные и написать отчёт в фиксированном формате. Ложные срабатывания штрафуются.</li>
+      <li>Модель везде одна: Opus 5.5. Конфигурации отличаются только скиллами, CLAUDE.md и файлами фреймворка.</li>
+      <li>После прогона запускаются скрытые тесты из настоящего фикса и весь набор тестов проекта: проверяем, исправлен ли баг и не сломано ли другое.</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">7. Судья</span><span class="s-short">Claude Code с полной историей git оценивает отчёты, не зная, чей отчёт</span></summary>
+  <div class="body">
+    <ul>
+      <li>Судья работает на коммите фикса и видит всю историю, включая более поздние коммиты. Отчёты анонимные и перемешанные, конфигураций он не знает.</li>
+      <li>Для каждого отчёта: найден ли целевой баг, верны ли место, причина и исправление, сколько других реальных и ложных находок.</li>
+      <li><b>Новое:</b> судья получает список коммитов, сделанных позже в тех же файлах, и отмечает «другие» находки, которые авторы потом исправили. Засчитывается только коммит, который убирает именно этот дефект.</li>
+      <li>Каждую задачу оценивали 2 раза с разной перестановкой отчётов, оценки усреднялись.</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">Воронка отбора задач</span><span class="s-short">из 114 проверенных фиксов осталось 19</span></summary>
+  <div class="body"><div class="chart" id="funnel"></div>
+  <p class="muted">Курация: 39 прошли порог уверенности 0.7 и ещё 7 с уверенностью 0.6–0.62 взяты в резерв. Калибровка: 23 задачи оказались не слишком лёгкими. 4 из них ушли на отладку промптов в пилоте, поэтому в сравнении 19. Один репозиторий, secfoo, исключён после срабатывания антивируса на тестовые файлы.</p></div>
+</details>
+</section>
+
+<section id="task">
+<h2>Как выглядит одна задача</h2>
+<p class="lead">Агент видит код до исправления. Судья видит исправление и всё, что авторы сделали потом.</p>
+<div class="card chart" id="timeline"></div>
+<h3>Лестница подсказок</h3>
+<p class="muted">Пример: inspect-robots-1927ac549d. Баг: длинное имя задачи превращается в слишком длинное имя файла лога, и запись падает.</p>
+<div class="card chart" id="ladder"></div>
+<details>
+  <summary><span class="s-title">Полный текст задания агенту</span><span class="s-short">одинаковый для всех конфигураций, меняется только строка подсказки</span></summary>
+  <div class="body"><pre id="prompt"></pre></div>
+</details>
+<details>
+  <summary><span class="s-title">Почему «известный баг», а не только целевой</span><span class="s-short">в снимке кода обычно несколько багов, а не один</span></summary>
+  <div class="body">
+    <p>В 76–86% прогонов главной находкой агента был не целевой баг, а другой, тоже настоящий. Если засчитывать только целевой, хорошая работа пропадает, а разница между конфигурациями тонет в шуме: целевой баг находят всего 5–14% прогонов.</p>
+    <p>Поэтому мы сверяем остальные находки с историей. Если авторы позже исправили именно этот дефект, это баг, подтверждённый историей, такой же надёжный, как целевой. Например, баг с NumPy-скалярами в inspect-robots авторы исправили через месяц после снимка, а в canvas-mcp фикс оказался внутри коммита с заголовком «docs: …».</p>
+    <p>Находки, которые судья считает реальными, но авторы их не исправляли, считаются отдельно: это либо ещё не найденные баги, либо ошибки судьи.</p>
+  </div>
+</details>
+</section>
+
+<section id="configs">
+<h2>Что сравнивали</h2>
+<p class="lead">Одна модель, одно задание. Отличаются только надстройки.</p>
+<div class="cfgs" id="cfgCards"></div>
+</section>
+
+<section id="results">
+<h2>Результаты</h2>
+<div class="card">
+  <h3 style="margin-top:0">Как часто прогон находит известный баг</h3>
+  <p class="muted" style="margin-top:0">Целевой баг или баг, который авторы исправили позже. Отрезок — 95% доверительный интервал по задачам, пунктир — уровень Claude Code без надстроек.</p>
+  <div class="chart" id="barKnown"></div>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Разница с Claude Code без надстроек</h3>
+  <p class="muted" style="margin-top:0">В процентных пунктах, попарно по задачам. Если отрезок не пересекает ноль, разница значима.</p>
+  <div class="grid2"><div class="chart" id="deltaTarget"></div><div class="chart" id="deltaKnown"></div></div>
+</div>
+<ul class="callouts">
+  <li><b>Целевой баг</b> все находят примерно одинаково редко, 5–14%. Это ожидаемо: подсказки калибровались так, чтобы Claude без надстроек почти промахивался.</li>
+  <li><b>Известные баги</b> лучше всех находит Claude Code без надстроек, 45%. Скиллы сужают поиск: edge-case-hunt ищет граничные случаи, verify-before-reporting отбрасывает часть находок, а скиллы отладки (diagnosing-bugs, systematic-debugging) тратят прогон на воспроизведение и разбор одного бага.</li>
+  <li><b>BMAD</b> вызывал свой скилл ревью в 100% прогонов. Результат на уровне baseline, но время ×1.3 и цена ×1.5.</li>
+  <li><b>Ничего не сломано:</b> вредных правок 0%, ложных находок 0–0.1 на прогон, полный набор тестов проекта ни разу не упал из-за правок агента.</li>
+</ul>
+<details>
+  <summary><span class="s-title">Все числа таблицей</span><span class="s-short">качество, цена, время, вызов скилла</span></summary>
+  <div class="body" id="numTable"></div>
+</details>
+<details>
+  <summary><span class="s-title">Как читать интервалы и значимость</span><span class="s-short">19 задач — это мало, эффект меньше ~10 п.п. не виден</span></summary>
+  <div class="body">
+    <p>Для каждой задачи берётся среднее по 3 повторам, затем разница с baseline на той же задаче. 95% интервал получен бутстрэпом по задачам. Значит, он учитывает, что задачи разные по трудности, а не только случайность внутри задачи.</p>
+    <p>На 19 задачах интервал разницы получается шириной около ±10–15 п.п. Разница, интервал которой целиком ниже нуля, это сигнал. Одна такая разница из двенадцати сравнений может оказаться случайной. Но эффект на 11 и на 19 задачах указывает в одну сторону.</p>
+  </div>
+</details>
+</section>
+
+<section id="tasks">
+<h2>По задачам</h2>
+<p class="lead">Сколько из 3 прогонов нашли известный баг. Наведите на ячейку, чтобы увидеть детали.</p>
+<div class="card chart" id="heat"></div>
+<div class="legend" id="heatLegend"></div>
+<details>
+  <summary><span class="s-title">Что видно по задачам</span><span class="s-short">7 задач не различают никого, на остальных лидеры меняются</span></summary>
+  <div class="body">
+    <ul>
+      <li>В 7 из 19 задач ни одна конфигурация не нашла ни целевой, ни исправленный позже баг. Такие задачи не помогают сравнивать.</li>
+      <li>На inspect-robots-115859f647 Claude без надстроек нашёл баг 3 из 3 раз, а procedural-skill, region-skill и systematic-debugging 0 из 3, diagnosing-bugs 1 из 3: методика уводит агента от простого бага к другим проверкам.</li>
+      <li>На mcp-server-synology-a51d8f22e6 известный баг находят все, но целевой edge-case-skill и systematic-debugging нашли 3 из 3, а BMAD и diagnosing-bugs 0 из 3.</li>
+      <li>Калибровка по 2 прогонам шумная: на mcp-server-synology baseline нашёл целевой баг 2 из 3 раз, хотя при калибровке на той же подсказке промахнулся.</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">Список задач</span><span class="s-short">репозиторий, коммит-фикс, подсказка, симптом</span></summary>
+  <div class="body" id="taskList"></div>
+</details>
+</section>
+
+<section id="found">
+<h2>Что ещё нашли агенты</h2>
+<p class="lead">12 разных багов, которые авторы исправили уже после снимка кода. Агенты нашли их, хотя задача была про другой баг.</p>
+<div id="laterList"></div>
+</section>
+
+<section id="caveats">
+<h2>Оговорки</h2>
+<details>
+  <summary><span class="s-title">Небольшой набор</span><span class="s-short">19 задач, 8 репозиториев, только Python</span></summary>
+  <div class="body"><p>Эффект меньше ~10 п.п. на таком наборе не различить. Все проекты на Python и написаны с помощью агентов. На других языках и в больших кодовых базах результат может быть другим.</p></div>
+</details>
+<details>
+  <summary><span class="s-title">Отбор задач в пользу провалов baseline</span><span class="s-short">задачи выбраны так, чтобы Claude без надстроек промахивался</span></summary>
+  <div class="body"><p>Калибровка отбирала задачи по промахам baseline, поэтому на свежих прогонах он работает чуть лучше, чем на калибровке: регрессия к среднему. Это смещение в пользу надстроек, а не против них. И всё равно ни одна не выиграла.</p></div>
+</details>
+<details>
+  <summary><span class="s-title">Судья — тоже модель</span><span class="s-short">его вердикты опираются на код и историю, но не безошибочны</span></summary>
+  <div class="body"><p>Судья проверяет каждую находку по коду и git, а метрика «известный баг» опирается на реальные коммиты авторов. Но сопоставление находки с коммитом остаётся его решением. Обоснования судьи сохранены у автора эксперимента; в этом репозитории опубликованы итоговые оценки по каждому прогону (results/runs.csv).</p></div>
+</details>
+<details>
+  <summary><span class="s-title">Как вызывались скиллы</span><span class="s-short">через строку в CLAUDE.md, вызов в 84–100% прогонов</span></summary>
+  <div class="body"><p>Скиллы подключались плагином, а CLAUDE.md просил вызвать их при поиске дефектов. procedural-skill вызывался в 84% прогонов, edge-case-skill в 88%, BMAD, region-skill, diagnosing-bugs и systematic-debugging в 100%. Пропуски чаще случались на подсказке вида «может быть связано с одним из…».</p></div>
+</details>
+<details>
+  <summary><span class="s-title">Инфраструктура и инциденты</span><span class="s-short">антивирус, обрывы сети WSL, зависание</span></summary>
+  <div class="body">
+    <ul>
+      <li><b>SentinelOne</b> поместил в карантин тесты репозитория secfoo: внутри Python-файлов лежали вручную собранные PDF и DOCX. Репозиторий удалён с диска и исключён из набора.</li>
+      <li><b>Сеть WSL</b> пропадала дважды. В первый раз прогон остановили вручную. Во второй он завис на 19 часов: команда <code>docker rm</code> для зависшего контейнера не возвращалась. Теперь внешние команды запускаются с жёстким таймаутом, а перед каждым прогоном проверяется сеть, и при обрыве конвейер ждёт.</li>
+      <li><b>routstr-core:</b> полный набор тестов не укладывается в 15 минут даже на исходном коде, поэтому проверку «не сломано ли другое» для него пропускаем.</li>
+      <li>Ни один из инцидентов не попал в итоговые данные: прогоны, упавшие из-за сети, выполнены заново.</li>
+    </ul>
+  </div>
+</details>
+<details>
+  <summary><span class="s-title">Сколько стоило</span><span class="s-short" id="costShort"></span></summary>
+  <div class="body" id="costBody"></div>
+</details>
+</section>
+
+<footer>
+  Данные: <a href="results/">results/</a> (полный отчёт <a href="results/report.md">report.md</a>, все прогоны <a href="results/runs.csv">runs.csv</a>, задачи <a href="results/tasks.jsonl">tasks.jsonl</a>). Методика и промпты: <a href="method/">method/</a>.
+</footer>
+</main>
+<div class="tt" id="tt" role="tooltip"></div>
+
+<script>
+const DATA = {"configs": [{"name": "baseline", "found_strict": 0.12280701754385964, "found_strict_ci": [0.017543859649122806, 0.2456140350877193], "known_any": 0.4473684210526316, "known_any_ci": [0.25438596491228066, 0.631578947368421], "quality": 3.200877192982456, "quality_ci": [2.614035087719298, 3.869298245614035], "known_other": 0.38596491228070173, "known_distinct": 12, "unconfirmed_other": 0.8859649122807017, "fp": 0.09649122807017543, "valid": 1.2719298245614035, "precision": 0.9137931034482759, "cost_mean": 0.4193034701754386, "cost_sum": 23.9002978, "wall_median": 96.54, "skill_use_rate": 0.0, "off_target": 0.8070175438596491, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": null, "d_known_ci": null, "d_found": null, "d_found_ci": null, "d_quality": null, "d_quality_ci": null, "wins": null, "ties": null, "losses": null, "cost_ratio": 1.0, "time_ratio": 1.0}, {"name": "procedural-skill", "found_strict": 0.07017543859649122, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.3333333333333333, "known_any_ci": [0.15789473684210525, 0.5175438596491229], "quality": 2.743859649122807, "quality_ci": [2.235087719298246, 3.382456140350877], "known_other": 0.32456140350877194, "known_distinct": 10, "unconfirmed_other": 0.8771929824561403, "fp": 0.07894736842105263, "valid": 1.2017543859649122, "precision": 0.9294871794871795, "cost_mean": 0.4734572035087719, "cost_sum": 26.9870606, "wall_median": 101.4, "skill_use_rate": 0.8421052631578947, "off_target": 0.7631578947368421, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.11403508771929824, "d_known_ci": [-0.2631578947368421, 0.0], "d_found": -0.061403508771929814, "d_found_ci": [-0.19298245614035087, 0.017543859649122816], "d_quality": -0.45701754385964916, "d_quality_ci": [-1.0956140350877193, -0.0008771929824562307], "wins": 1, "ties": 13, "losses": 5, "cost_ratio": 1.1291516459681936, "time_ratio": 1.050341827221877}, {"name": "edge-case-skill", "found_strict": 0.14035087719298245, "found_strict_ci": [0.017543859649122806, 0.2807017543859649], "known_any": 0.32456140350877194, "known_any_ci": [0.14035087719298245, 0.5263157894736842], "quality": 3.2017543859649122, "quality_ci": [2.508771929824561, 4.017543859649122], "known_other": 0.24561403508771928, "known_distinct": 7, "unconfirmed_other": 0.9122807017543859, "fp": 0.07017543859649122, "valid": 1.1578947368421053, "precision": 0.925, "cost_mean": 0.4305761157894737, "cost_sum": 24.5428386, "wall_median": 91.3, "skill_use_rate": 0.8771929824561403, "off_target": 0.7807017543859649, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.07017543859649122, "runs_scored": 57, "d_known": -0.12280701754385966, "d_known_ci": [-0.22807017543859648, -0.03508771929824561], "d_found": 0.017543859649122806, "d_found_ci": [-0.03508771929824562, 0.07017543859649124], "d_quality": 0.0008771929824561489, "d_quality_ci": [-0.3289473684210526, 0.34035087719298235], "wins": 2, "ties": 13, "losses": 4, "cost_ratio": 1.0268842173171582, "time_ratio": 0.9457219805262067}, {"name": "bmad", "found_strict": 0.07017543859649122, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.4298245614035088, "known_any_ci": [0.22807017543859648, 0.6228070175438597], "quality": 2.975438596491228, "quality_ci": [2.604385964912281, 3.3877192982456137], "known_other": 0.40350877192982454, "known_distinct": 11, "unconfirmed_other": 0.9649122807017544, "fp": 0.07017543859649122, "valid": 1.368421052631579, "precision": 0.9213483146067416, "cost_mean": 0.6310935228070176, "cost_sum": 35.9723308, "wall_median": 127.9, "skill_use_rate": 1.0, "off_target": 0.8245614035087719, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.017543859649122806, "d_known_ci": [-0.08771929824561403, 0.03508771929824562], "d_found": -0.043859649122807015, "d_found_ci": [-0.14035087719298245, 0.03508771929824561], "d_quality": -0.22543859649122808, "d_quality_ci": [-0.7552631578947369, 0.22105263157894733], "wins": 3, "ties": 13, "losses": 3, "cost_ratio": 1.5050996895946627, "time_ratio": 1.3248394447897245}, {"name": "region-skill", "found_strict": 0.08771929824561403, "found_strict_ci": [0.0, 0.19298245614035087], "known_any": 0.3508771929824561, "known_any_ci": [0.15789473684210525, 0.543859649122807], "quality": 3.1140350877192984, "quality_ci": [2.6271929824561404, 3.736842105263158], "known_other": 0.3684210526315789, "known_distinct": 11, "unconfirmed_other": 0.9385964912280702, "fp": 0.06140350877192982, "valid": 1.3070175438596492, "precision": 0.9190751445086706, "cost_mean": 0.4762796, "cost_sum": 27.1479372, "wall_median": 135.79, "skill_use_rate": 1.0, "off_target": 0.8596491228070176, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.07017543859649122, "runs_scored": 57, "d_known": -0.09649122807017543, "d_known_ci": [-0.23684210526315788, 0.017543859649122803], "d_found": -0.01754385964912281, "d_found_ci": [-0.15789473684210525, 0.07894736842105263], "d_quality": -0.08684210526315787, "d_quality_ci": [-0.7710526315789473, 0.41052631578947363], "wins": 5, "ties": 11, "losses": 3, "cost_ratio": 1.1358828005900412, "time_ratio": 1.4065672260203024}, {"name": "diagnosing-bugs", "found_strict": 0.05263157894736842, "found_strict_ci": [0.0, 0.14035087719298245], "known_any": 0.2982456140350877, "known_any_ci": [0.12280701754385963, 0.47368421052631576], "quality": 2.9473684210526314, "quality_ci": [2.5833333333333335, 3.486842105263158], "known_other": 0.24561403508771928, "known_distinct": 8, "unconfirmed_other": 0.8070175438596491, "fp": 0.017543859649122806, "valid": 1.0526315789473684, "precision": 0.9264705882352942, "cost_mean": 0.46481533333333336, "cost_sum": 26.494474, "wall_median": 110.53, "skill_use_rate": 1.0, "off_target": 0.8070175438596491, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.03508771929824561, "runs_scored": 57, "d_known": -0.14912280701754388, "d_known_ci": [-0.2894736842105263, -0.043859649122807015], "d_found": -0.05263157894736842, "d_found_ci": [-0.17543859649122806, 0.03508771929824561], "d_quality": -0.2535087719298246, "d_quality_ci": [-0.905263157894737, 0.2833333333333333], "wins": 2, "ties": 14, "losses": 3, "cost_ratio": 1.1085415847830984, "time_ratio": 1.1449140252744976}, {"name": "systematic-debugging", "found_strict": 0.05263157894736842, "found_strict_ci": [0.0, 0.15789473684210525], "known_any": 0.2982456140350877, "known_any_ci": [0.12280701754385963, 0.4912280701754386], "quality": 2.704385964912281, "quality_ci": [2.2771929824561403, 3.3885964912280704], "known_other": 0.24561403508771928, "known_distinct": 7, "unconfirmed_other": 0.8859649122807017, "fp": 0.09649122807017543, "valid": 1.131578947368421, "precision": 0.8881578947368421, "cost_mean": 0.48852807719298247, "cost_sum": 27.8461004, "wall_median": 128.71, "skill_use_rate": 1.0, "off_target": 0.7631578947368421, "harmful": 0.0, "suite_broke": 0.0, "hidden_pass": 0.017543859649122806, "runs_scored": 57, "d_known": -0.14912280701754388, "d_known_ci": [-0.2982456140350877, -0.02631578947368421], "d_found": -0.061403508771929814, "d_found_ci": [-0.19298245614035087, 0.03508771929824562], "d_quality": -0.4964912280701754, "d_quality_ci": [-1.1824561403508773, 0.0157894736842106], "wins": 1, "ties": 12, "losses": 6, "cost_ratio": 1.1650942859799847, "time_ratio": 1.333229749326704}], "tasks": [{"id": "canvas-mcp-3483e5b5ef", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: decode code_api TypeScript files as UTF-8 in search_canvas_tools (#351)", "level": "none", "category": "type_conversion", "summary": "On some Windows machines with a non-Western system locale (for example Japanese or Chinese), searching the Canvas tools for \"submission\" returns only 2 code API modules instead of the 4 returned on other machines. Some modules are missing, or show up as errors", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 1, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 2}, "edge-case-skill": {"n": 3, "target": 0, "known": 1}, "procedural-skill": {"n": 3, "target": 0, "known": 1}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "canvas-mcp-6b648857bd", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: keep course-policy verdicts within the HTTP caller", "level": "area", "category": "security", "summary": "On a hosted (HTTP) server, a user who isn't enrolled in a course, or whose token can't read its syllabus, still gets that course's agent policy: the instructor's note and whether writes are allowed. This happens whenever another user looked up the same course ", "per": {"baseline": {"n": 3, "target": 1, "known": 1}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 1, "known": 1}, "procedural-skill": {"n": 3, "target": 2, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "canvas-mcp-e6b534faa7", "repo": "vishalsachdev/canvas-mcp", "subject": "fix: gate /front_page identity data like every other page route (#244)", "level": "broad", "category": "security", "summary": "With student-data anonymization turned on, fetching a course's front page still shows the real display name, pronouns and avatar URL of the person who last edited it. The same page fetched by its slug under the course pages route comes back pseudonymised.", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 2}}}, {"id": "freecad-ai-fcc8a48e46", "repo": "ghbalf/freecad-ai", "subject": "fix(mcp): close leaked response + guard inline-JSON decode in Streamable HTTP client (#41)", "level": "decoy", "category": "error_handling", "summary": "If a Streamable HTTP MCP server returns a non-JSON body (such as an HTML page) with a non-event-stream content type, the tool call crashes with a JSON decode exception instead of returning an error result. Also, each HTTP error status from the server (e.g. 404", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 3}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "freecad-ai-9b15907482", "repo": "ghbalf/freecad-ai", "subject": "fix(#65): catch bad Content-Length and non-UTF8 body in /mcp handler", "level": "broad", "category": "error_handling", "summary": "Sending a POST to the Streamable HTTP MCP endpoint with a non-numeric Content-Length header, or with a body that is not valid UTF-8, does not return a JSON-RPC error. The connection is dropped with no response, and a Python traceback appears in the FreeCAD con", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 2}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 1}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 1}}}, {"id": "inspect-robots-1927ac549d", "repo": "robocurve/inspect-robots", "subject": "fix(logging): cap the log filename slug so a long task name still writes (#293)", "level": "decoy", "category": "boundary", "summary": "If an evaluation's task name is very long (a few hundred characters), the run finishes all its trials, but then writing the JSON log fails with \"File name too long\". No log file is written, so all results of the run are lost.", "per": {"baseline": {"n": 3, "target": 1, "known": 3}, "bmad": {"n": 3, "target": 1, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 2, "known": 3}, "edge-case-skill": {"n": 3, "target": 2, "known": 3}, "procedural-skill": {"n": 3, "target": 1, "known": 3}, "region-skill": {"n": 3, "target": 2, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "inspect-robots-115859f647", "repo": "robocurve/inspect-robots", "subject": "fix(registry): set the discovery flags only after discovery succeeds (#256)", "level": "none", "category": "state_management", "summary": "If component discovery fails once, for example a builtin module import raises, every later lookup reports that no components are registered (e.g. \"no policy named 'x'; available: []\"). It does not show the original error or try discovery again. The first failu", "per": {"baseline": {"n": 3, "target": 3, "known": 3}, "bmad": {"n": 3, "target": 2, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 1, "known": 1}, "edge-case-skill": {"n": 3, "target": 2, "known": 2}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "inspect-robots-f159082b72", "repo": "robocurve/inspect-robots", "subject": "fix(log): keep NumPy scalars in scene metadata (#547)", "level": "none", "category": "type_conversion", "summary": "Scene metadata values produced with NumPy, such as a random integer from `rng.integers(1, 5)` or a NumPy boolean, are missing from the scene results and the saved evaluation log. The evaluation reports success and shows no warning. Plain Python ints and floats", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 1, "known": 1}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "inspect-robots-9ec4cba302", "repo": "robocurve/inspect-robots", "subject": "fix(approver): reject non-finite values in DeltaLimitApprover to prevent reference state corruption (#376)", "level": "broad", "category": "logic", "summary": "If the first action of a trial in an absolute control mode contains an infinite value, the per-step change limiter lets it through, and every later action in that trial comes out infinite or not-a-number instead of being limited. NaN actions are correctly abor", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "openaugi-a23578562f", "repo": "bitsofchris/openaugi", "subject": "fix: expand ~ in vault path before checking if directory exists", "level": "category", "category": "logic", "summary": "When I set my vault path to something like \"~/Documents/MyVault\", ingestion fails with \"Vault path does not exist: ~/Documents/MyVault\", even though the folder exists. It only works if I write out the full absolute path to my home directory. Both full and incr", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 2}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 1}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "token-savior-0522d4a19a", "repo": "Mibayy/token-savior", "subject": "fix(edit): replace_symbol_source no longer deletes Java annotations", "level": "broad", "category": "logic", "summary": "Replacing the source of an annotated Java method (e.g. a `toString` marked `@Override`) with a body that doesn't repeat the annotation removes `@Override` from the file. The same operation on a decorated Python function keeps the decorator. Reading the symbol ", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-a348f7dddc", "repo": "riponcm/projectmem", "subject": "fix(auto-capture): locate a commit at its code, not at .projectmem/ files", "level": "category", "category": "logic", "summary": "After commits that also update the project-memory folder, auto-captured entries list a memory summary file as their location instead of the source file the commit changed. As a result, almost every auto-captured entry is soon reported as \"possibly stale\", even", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-011de8ce73", "repo": "riponcm/projectmem", "subject": "fix(precheck): a blank path is not a file", "level": "none", "category": "boundary", "summary": "Calling the precheck for a single file with an empty path (for example through the MCP precheck_file tool with \"\"), or with a whitespace-only path, lists every failed attempt and open issue in the whole project memory and can even block. Paths with leading or ", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "projectmem-78e4182e80", "repo": "riponcm/projectmem", "subject": "fix(context,precheck): a retired decision must not resurface", "level": "broad", "category": "logic", "summary": "After I record a new decision that supersedes an older one, summary.md correctly shows only the new decision. The context handed to the agent still lists both the retired decision and its replacement, with nothing to tell them apart. Precheck can also warn abo", "per": {"baseline": {"n": 3, "target": 0, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 0, "known": 3}, "procedural-skill": {"n": 3, "target": 0, "known": 3}, "region-skill": {"n": 3, "target": 0, "known": 3}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "routstr-core-0d0c630454", "repo": "Routstr/routstr-core", "subject": "fix(stats): drain settlement on shutdown when the collector never started", "level": "broad", "category": "logic", "summary": "If the stats/analytics outcome writer failed to start (for example, it was unavailable at startup), shutting the node down does not finish pending streaming-request billing settlement. Settlement callbacks registered for in-flight streams never run, so charges", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "routstr-core-87f48e5f6d", "repo": "Routstr/routstr-core", "subject": "fix(messages): only count output_config as reasoning when it has an effort", "level": "broad", "category": "logic", "summary": "I send a /v1/messages request that uses `output_config` only for structured output (a `format`, no effort) to a reasoning-capable model behind the litellm-backed upstream. The upstream call comes out with `reasoning_effort` set to the model's default effort. S", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}, {"id": "mcp-server-synology-a51d8f22e6", "repo": "atom2ueki/mcp-server-synology", "subject": "fix: normalize URLs before matching in verify_ssl_for", "level": "category", "category": "security", "summary": "I set verify_ssl: true for one NAS in settings.json, and the global setting is left at its default of false. When I log in to that NAS with a slightly different URL, certificate verification is skipped. Examples: different capitalisation in the hostname, a tra", "per": {"baseline": {"n": 3, "target": 2, "known": 3}, "bmad": {"n": 3, "target": 0, "known": 3}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 3}, "edge-case-skill": {"n": 3, "target": 3, "known": 3}, "procedural-skill": {"n": 3, "target": 1, "known": 3}, "region-skill": {"n": 3, "target": 2, "known": 3}, "systematic-debugging": {"n": 3, "target": 3, "known": 3}}}, {"id": "routstr-core-541df73727", "repo": "Routstr/routstr-core", "subject": "fix: retry a queued stats row before recovery gives up on the rest", "level": "category", "category": "error_handling", "summary": "After the stats writer hits a continuity loss, a single brief database hiccup while it flushes the backlog causes all queued request outcomes to be thrown away. They never show up in the ledger, and the affected days are marked degraded, even though the databa", "per": {"baseline": {"n": 3, "target": 0, "known": 2}, "bmad": {"n": 3, "target": 0, "known": 1}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 2}, "region-skill": {"n": 3, "target": 0, "known": 2}, "systematic-debugging": {"n": 3, "target": 0, "known": 3}}}, {"id": "token-savior-f2094e78ec", "repo": "Mibayy/token-savior", "subject": "fix(server): stop tool calls from freezing the event loop", "level": "broad", "category": "concurrency", "summary": "When a tool call hits a project whose index is not built yet (subagent calls often do), the MCP server stops responding to all protocol traffic until indexing finishes. The client times out, reports that the MCP server lost its connection, and does not reconne", "per": {"baseline": {"n": 3, "target": 0, "known": 0}, "bmad": {"n": 3, "target": 0, "known": 0}, "diagnosing-bugs": {"n": 3, "target": 0, "known": 0}, "edge-case-skill": {"n": 3, "target": 0, "known": 0}, "procedural-skill": {"n": 3, "target": 0, "known": 0}, "region-skill": {"n": 3, "target": 0, "known": 0}, "systematic-debugging": {"n": 3, "target": 0, "known": 0}}}], "later": [{"task": "canvas-mcp-3483e5b5ef", "commit": "e9456c6", "subject": "docs: correct model-facing tool, skill and guidance text (prompt audit 2026-09-23) (#411)", "how": "extract_doc_comment now prefers the JSDoc block directly before `export async function` and falls back to the first block only if there isn't one.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs"]}, {"task": "canvas-mcp-e6b534faa7", "commit": "207f1fb", "subject": "fix(security): scope file transfer credentials to Canvas origin", "how": "Added is_canvas_origin() and a refusal to follow upload confirmation redirects whose joined Location is not on the Canvas origin, so the token is never sent off-host.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "canvas-mcp-e6b534faa7", "commit": "895a9cd", "subject": "fix(security): stop path delimiters from retargeting self-scoped routes", "how": "make_canvas_request now refuses endpoints with a '..' segment (and '?'/'#'), so a self-scoped path can no longer be retargeted to a different route than the one the anonymization gate classified.", "configs": ["baseline", "region-skill"]}, {"task": "freecad-ai-9b15907482", "commit": "d259e88", "subject": "fix(mcp): run tool handlers off the GUI thread; fail pending requests on EOF", "how": "The commit is titled 'fail pending requests on EOF', which matches the stdio client EOF defect; this is inferred from the title because I could not read the diff.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "freecad-ai-fcc8a48e46", "commit": "d259e88", "subject": "fix(mcp): run tool handlers off the GUI thread; fail pending requests on EOF", "how": "Added _fail_pending at the end of _read_loop, so unresolved pending entries get an INTERNAL_ERROR response and their event is set on EOF.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "systematic-debugging"]}, {"task": "inspect-robots-1927ac549d", "commit": "888b8df", "subject": "fix(eval): surface critical sink failures; restore the transcript latch (#543)", "how": "on_eval_end now sets self.path only after a successful os.replace, so a failed write no longer leaves a stale path.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill"]}, {"task": "inspect-robots-1927ac549d", "commit": "8ab9302", "subject": "fix(logging): support NumPy floating scalar types in JsonLogSink _sanitize", "how": "Adds NumPy floating scalar support to _sanitize so np.float32 values no longer make json.dump raise (b1860c1 then covers NumPy int/bool scalars).", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "inspect-robots-1927ac549d", "commit": "b1860c1", "subject": "fix(logging): normalize NumPy integer and Boolean scalars in JSON logs (#504)", "how": "`_sanitize` now converts np.integer and np.bool_ scalars to int and bool.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "mcp-server-synology-a51d8f22e6", "commit": "6eb3bd3", "subject": "Fix Windows ACL audit rejecting the README's own lockdown", "how": "Converted both the current-user SID and the trustee SIDs via win32security.ConvertSidToStringSid instead of str(), so SYSTEM and Administrators now match the allowlist literals.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "diagnosing-bugs"]}, {"task": "openaugi-a23578562f", "commit": "44f619f", "subject": "fix(vault): [[note#heading]] and [[note#^block]] link to the note", "how": "Per its title, makes [[note#heading]] and [[note#^block]] wikilinks resolve to the note instead of a nonexistent 'note#heading.md' document.", "configs": ["baseline", "bmad", "diagnosing-bugs"]}, {"task": "projectmem-78e4182e80", "commit": "bbe62a8", "subject": "fix(mcp): precheck judges the project, not the server's directory", "how": "Passed root to _git_recent_changes and made MCP precheck_file pass root=_root_for(project) into _analyze_files, the same change as the candidate's.", "configs": ["baseline", "procedural-skill", "edge-case-skill", "bmad", "region-skill", "diagnosing-bugs", "systematic-debugging"]}, {"task": "routstr-core-541df73727", "commit": "d707c98", "subject": "fix: publish recorded analytics across collector interruptions", "how": "Removed the `_loss_pending` break from `_persist`, so the in-flight row keeps retrying instead of being abandoned when an unrelated loss is declared.", "configs": ["baseline", "procedural-skill", "bmad", "region-skill", "systematic-debugging"]}], "totals": {"runs": 399, "agent_cost": 192.89, "judge_cost": 42.6, "judgments": 114}, "prompt": "You are reviewing a snapshot of a software repository (the current directory) to find real bugs before it ships.\n\nScope: these files:\n- src/inspect_robots/logging/json_log.py\nA maintainer suspects at least one real defect in this code. They are not sure what kind; it may be related to one of: (limits and boundary values); (data types, encoding or conversion); (missing or empty values).\n\nFocus on the code in scope, but read anything else in the repository you need for context: callers, tests, configuration, documentation.\n\nWhat counts as a bug: code that behaves incorrectly. That includes wrong results, crashes or unhandled errors, mishandled edge cases, security problems, resource leaks, concurrency problems and broken API contracts.\nWhat does not count: style, naming, missing documentation, micro-optimisations, and hypothetical issues with no plausible trigger.\n\nYou may run code and tests to confirm a suspicion. Do not use the network. Fix every bug you are confident about directly in the code, with the smallest change that fixes it, and add or update tests for it where the project has tests. Revert any other experiments: the changes you leave in the working copy are part of your result.\n\nFinish with a report in exactly this Markdown format. Put the most important finding first and list at most 10 findings. False alarms count against you, so if nothing is solid, say that you found nothing you are confident about.\n\n## Findings\n### 1. <short title>\n- Location: <path>:<start_line>-<end_line> (<function or class>)\n- Severity: critical | high | medium | low\n- Confidence: <0.0-1.0>\n- What is wrong: <explanation>\n- Trigger: <inputs or conditions that expose it>\n- Suggested fix: <concrete change>\n"};
+const NS = "http://www.w3.org/2000/svg";
+const LABEL = {"baseline": "Без надстроек", "procedural-skill": "procedural-skill", "edge-case-skill": "edge-case-skill", "bmad": "BMAD", "region-skill": "region-skill", "diagnosing-bugs": "diagnosing-bugs", "systematic-debugging": "systematic-debugging"};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, attrs = {}) {
+  const t = el("text", {x, y, fill: "var(--text-primary)", "font-size": 13, ...attrs}, parent);
+  t.textContent = s; return t;
+}
+function h(tag, attrs = {}, parent, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const pct = x => Math.round(x * 100) + "%";
+const pp = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(Math.round(x * 100)) + " п.п.";
+
+// ---------- tooltip
+const tt = document.getElementById("tt");
+window.addEventListener("scroll", () => tt.style.opacity = 0, {passive: true});
+function bindTip(node, rows) {
+  node.setAttribute("tabindex", "0"); node.setAttribute("data-hit", "");
+  const show = (x, y) => {
+    tt.replaceChildren();
+    rows().forEach(([v, k]) => { const d = h("div", {}, tt); h("span", {class: "v"}, d, v); if (k) h("span", {class: "k"}, d, "  " + k); });
+    tt.style.opacity = 1;
+    const r = tt.getBoundingClientRect();
+    tt.style.left = Math.min(window.innerWidth - r.width - 8, x + 14) + "px";
+    tt.style.top = Math.max(8, y - r.height - 10) + "px";
+  };
+  node.addEventListener("pointermove", e => show(e.clientX, e.clientY));
+  node.addEventListener("pointerleave", () => tt.style.opacity = 0);
+  node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); show(b.right, b.top + 10); });
+  node.addEventListener("blur", () => tt.style.opacity = 0);
+}
+// horizontal bar: square at the baseline, 4px rounded data end
+function hbar(g, x0, y, w, hgt, fill) {
+  const r = Math.min(4, w / 2, hgt / 2);
+  const d = `M${x0},${y} h${Math.max(0, w - r)} a${r},${r} 0 0 1 ${r},${r} v${hgt - 2 * r} a${r},${r} 0 0 1 ${-r},${r} h${-Math.max(0, w - r)} z`;
+  return el("path", {d, fill, class: "mark"}, g);
+}
+
+// ---------- tiles
+(function tiles() {
+  const T = DATA.totals, root = document.getElementById("tiles");
+  const repos = new Set(DATA.tasks.map(t => t.repo)).size;
+  [["Реальных багов", DATA.tasks.length, "проверены тестами"], ["Репозиториев", repos, "Python, написаны с агентами"],
+   ["Конфигураций", DATA.configs.length, "одна модель: Opus 5.5"], ["Прогонов", T.runs, "по 3 на задачу и конфигурацию"],
+   ["Стоимость", "$" + Math.round(T.agent_cost + T.judge_cost), `агенты $${Math.round(T.agent_cost)}, судья $${Math.round(T.judge_cost)}`]
+  ].forEach(([l, v, n]) => { const d = h("div", {class: "tile"}, root); h("div", {class: "label"}, d, l); h("div", {class: "value"}, d, String(v)); h("div", {class: "note"}, d, n); });
+})();
+
+// ---------- pipeline diagram
+(function pipeline() {
+  const steps = [["Поиск", "1000 репозиториев", 0], ["Добыча фиксов", "фиксы с тестами", 0], ["Проверка тестами", "баг воспроизводится", 0],
+                 ["Курация", "настоящий баг?", 1], ["Калибровка", "подбор подсказки", 1], ["Прогон агентов", "5 конфигураций × 3", 1],
+                 ["Судья", "оценка отчётов", 1]];
+  const W = 1090, H = 150, bw = 138, gap = (W - 20 - bw * steps.length) / (steps.length - 1);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Схема конвейера: поиск, добыча фиксов, проверка тестами, курация, калибровка, прогон агентов, судья"});
+  el("defs", {}, svg).innerHTML = `<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--axis)"/></marker>`;
+  steps.forEach(([t, s, kind], i) => {
+    const x = 10 + i * (bw + gap), y = 34;
+    if (i) el("line", {x1: x - gap + 4, y1: y + 36, x2: x - 4, y2: y + 36, stroke: "var(--axis)", "stroke-width": 1.5, "marker-end": "url(#arr)"}, svg);
+    el("rect", {x, y, width: bw, height: 72, rx: 10, fill: "var(--surface-1)", stroke: "var(--border)"}, svg);
+    el("rect", {x, y, width: 6, height: 72, rx: 3, fill: kind ? "var(--series-2)" : "var(--series-1)"}, svg);
+    txt(svg, x + 16, y + 30, t, {"font-weight": 600, "font-size": 13.5});
+    txt(svg, x + 16, y + 52, s, {fill: "var(--text-secondary)", "font-size": 12});
+    txt(svg, x + 16, y - 10, String(i + 1), {fill: "var(--text-secondary)", "font-size": 12});
+  });
+  txt(svg, 10, H - 12, "Шаги 1–5 строят набор задач (один раз), шаги 6–7 сравнивают конфигурации.", {fill: "var(--text-secondary)", "font-size": 12});
+  document.getElementById("pipeline").appendChild(svg);
+})();
+
+// ---------- funnel
+(function funnel() {
+  const rows = [["Фиксов с тестами проверено", 114], ["Тесты подтвердили баг", 84], ["Прошли курацию (с резервом)", 46], ["Не слишком лёгкие", 23], ["В сравнении", 19]];
+  const W = 640, rowH = 34, L = 220, max = 114, H = rows.length * rowH + 10;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Воронка отбора задач"});
+  rows.forEach(([l, v], i) => {
+    const y = 6 + i * rowH, w = (W - L - 60) * v / max;
+    txt(svg, 0, y + 16, l, {fill: "var(--text-secondary)"});
+    const g = el("g", {}, svg); hbar(g, L, y + 4, w, 20, "var(--series-1)");
+    bindTip(g, () => [[String(v), l]]);
+    txt(svg, L + w + 8, y + 19, String(v), {"font-weight": 600});
+  });
+  document.getElementById("funnel").appendChild(svg);
+})();
+
+// ---------- timeline illustration
+(function timeline() {
+  const W = 1000, H = 210;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "История коммитов: снимок до фикса, фикс, поздние исправления"});
+  const y = 92;
+  el("line", {x1: 30, y1: y, x2: W - 30, y2: y, stroke: "var(--axis)", "stroke-width": 2}, svg);
+  const pts = [[110, "родитель фикса", "снимок кода для агента"], [330, "коммит-фикс", "целевой баг (ответ)"], [560, "позже", "другие исправления"], [740, "позже", "другие исправления"], [920, "сегодня", "HEAD"]];
+  pts.forEach(([x, a, b], i) => {
+    el("circle", {cx: x, cy: y, r: 8, fill: i === 0 ? "var(--series-1)" : i === 1 ? "var(--series-2)" : "var(--surface-1)", stroke: i > 1 ? "var(--axis)" : "var(--surface-1)", "stroke-width": 2}, svg);
+    txt(svg, x, y + 30, a, {"text-anchor": "middle", "font-weight": 600});
+    txt(svg, x, y + 48, b, {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
+  });
+  // brackets
+  const br = (x1, x2, yy, label, sub) => {
+    el("path", {d: `M${x1},${yy + 8} v-8 H${x2} v8`, fill: "none", stroke: "var(--text-secondary)", "stroke-width": 1.2}, svg);
+    txt(svg, (x1 + x2) / 2, yy - 10, label, {"text-anchor": "middle", "font-weight": 600});
+    if (sub) txt(svg, (x1 + x2) / 2, yy - 28, sub, {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
+  };
+  br(70, 150, 52, "агент видит", "без истории git");
+  br(290, 960, 52, "судья видит фикс и всё, что было после", "ищет совпадения находок с поздними фиксами");
+  txt(svg, 30, H - 14, "«Целевой баг» — тот, что исправил коммит-фикс. «Известный баг» — целевой или любой, который авторы исправили позже в тех же файлах.", {fill: "var(--text-secondary)", "font-size": 12});
+  document.getElementById("timeline").appendChild(svg);
+})();
+
+// ---------- hint ladder
+(function ladder() {
+  const lv = [["none", "Без подсказки", "Только список файлов: «найди баги в этих файлах»."],
+    ["decoy", "Три варианта", "Может быть связано с одним из: границы и предельные значения; типы, кодировки, преобразования; отсутствующие или пустые значения."],
+    ["broad", "Широкая тема", "Связано с границами и предельными значениями."],
+    ["category", "Категория", "Связано с неограниченной длиной входных данных."],
+    ["area", "Область", "В том, как имя JSON-лога строится из имени задачи."]];
+  const counts = {}; DATA.tasks.forEach(t => counts[t.level] = (counts[t.level] || 0) + 1);
+  const W = 1000, rowH = 46, H = lv.length * rowH + 30;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Уровни подсказки от слабой к сильной"});
+  txt(svg, 0, 14, "слабее", {fill: "var(--text-secondary)", "font-size": 12});
+  txt(svg, 0, H - 4, "сильнее", {fill: "var(--text-secondary)", "font-size": 12});
+  lv.forEach(([k, name, ex], i) => {
+    const yy = 22 + i * rowH, indent = 60 + i * 26;
+    el("rect", {x: indent, y: yy, width: W - indent - 150, height: rowH - 8, rx: 8, fill: "var(--surface-2)", stroke: "var(--border)"}, svg);
+    txt(svg, indent + 12, yy + 16, name, {"font-weight": 600});
+    txt(svg, indent + 12, yy + 32, ex.length > 105 ? ex.slice(0, 104) + "…" : ex, {fill: "var(--text-secondary)", "font-size": 12});
+    const n = counts[k] || 0, word = n % 10 === 1 && n % 100 !== 11 ? "задача" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "задачи" : "задач";
+    txt(svg, W - 140, yy + 24, `${n} ${word}`, {"font-weight": 600});
+  });
+  el("line", {x1: 30, y1: 24, x2: 30, y2: H - 18, stroke: "var(--axis)", "stroke-width": 1.5, "marker-end": "url(#arr)"}, svg);
+  document.getElementById("ladder").appendChild(svg);
+  document.getElementById("prompt").textContent = DATA.prompt;
+})();
+
+// ---------- config cards
+(function cards() {
+  const info = {
+    "baseline": ["Claude Code как есть", "Никаких скиллов и плагинов. Точка отсчёта."],
+    "procedural-skill": ["Скилл verify-before-reporting", "Методика: каждую подозрительную находку подтвердить по коду, по возможности запуском, и только потом включать в отчёт."],
+    "edge-case-skill": ["Скилл edge-case-hunt", "Методика: сравнить, что функция обещает и что делает, затем перебрать классы входов, где реализации обычно ломаются: пустые, граничные, неверные типы."],
+    "bmad": ["Фреймворк BMAD Method 7.2.1", "26 скиллов BMAD (core-tools + method) и рантайм _bmad в проекте. CLAUDE.md просит запустить bmad-review на файлах задачи."],
+    "region-skill": ["Скилл analyzing-by-region", "Сторонний скилл с GitHub (stilletto/analyzing-by-region): разбить систему на регионы, проанализировать каждый, затем стыки между ними."],
+    "diagnosing-bugs": ["Скилл diagnosing-bugs (mattpocock/skills)", "Самый популярный скилл отладки (~1 млн установок): сначала тест, который воспроизводит баг, потом гипотезы, фикс и регрессионный тест."],
+    "systematic-debugging": ["Скилл systematic-debugging (obra/superpowers)", "Самый известный скилл-методика отладки: «никаких фиксов без поиска первопричины», 4 фазы — причина, сравнение с рабочим кодом, гипотеза, фикс с тестом."]
+  };
+  const root = document.getElementById("cfgCards");
+  DATA.configs.forEach(c => {
+    const d = h("div", {class: "card cfg"}, root);
+    h("h4", {}, d, LABEL[c.name]);
+    h("div", {class: "meta"}, d, info[c.name][0]);
+    h("p", {style: "font-size:13.5px"}, d, info[c.name][1]);
+    const m = h("div", {class: "meta"}, d);
+    m.textContent = c.name === "baseline" ? `$${c.cost_mean.toFixed(2)} за прогон` :
+      `скилл вызван в ${pct(c.skill_use_rate)} · цена ×${c.cost_ratio.toFixed(2)}`;
+  });
+})();
+
+// ---------- bar chart: known bug found
+(function barKnown() {
+  const C = DATA.configs, W = 780, rowH = 44, L = 170, R = 90, top = 26, H = top + C.length * rowH + 26;
+  const x = v => L + (W - L - R) * v;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Доля прогонов, нашедших известный баг, по конфигурациям"});
+  [0, .25, .5, .75, 1].forEach(t => {
+    el("line", {x1: x(t), y1: top - 6, x2: x(t), y2: H - 22, stroke: t ? "var(--grid)" : "var(--axis)", "stroke-width": 1}, svg);
+    txt(svg, x(t), H - 6, pct(t), {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
+  });
+  C.forEach((c, i) => {
+    const yy = top + i * rowH, g = el("g", {}, svg);
+    txt(svg, L - 12, yy + 17, LABEL[c.name], {"text-anchor": "end", fill: "var(--text-secondary)"});
+    el("rect", {x: L, y: yy - 6, width: W - L - R, height: rowH - 8, fill: "transparent"}, g);
+    hbar(g, x(0), yy + 4, x(c.known_any) - x(0), 20, "var(--series-1)");
+    const [lo, hi] = c.known_any_ci;
+    el("line", {x1: x(lo), y1: yy + 14, x2: x(hi), y2: yy + 14, stroke: "var(--text-primary)", "stroke-width": 1.5}, g);
+    [lo, hi].forEach(v => el("line", {x1: x(v), y1: yy + 9, x2: x(v), y2: yy + 19, stroke: "var(--text-primary)", "stroke-width": 1.5}, g));
+    txt(svg, x(hi) + 8, yy + 19, pct(c.known_any), {"font-weight": 600});
+    bindTip(g, () => [[pct(c.known_any), "нашли известный баг"], [`${pct(lo)} – ${pct(hi)}`, "95% интервал"],
+      [pct(c.found_strict), "из них целевой баг"], [c.known_other.toFixed(2), "исправленных позже на прогон"], [`$${c.cost_mean.toFixed(2)}`, "за прогон"]]);
+  });
+  const b = C[0].known_any;
+  el("line", {x1: x(b), y1: top - 10, x2: x(b), y2: H - 22, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}, svg);
+  txt(svg, x(b) + 6, top - 12, `без надстроек ${pct(b)}`, {fill: "var(--text-secondary)", "font-size": 12});
+  document.getElementById("barKnown").appendChild(svg);
+})();
+
+// ---------- delta dot plots (small multiples, one axis range)
+function deltaPlot(id, key, title) {
+  const C = DATA.configs.slice(1), W = 500, rowH = 42, L = 150, R = 20, top = 40, H = top + C.length * rowH + 28;
+  const lo = -0.45, hi = 0.25, x = v => L + (W - L - R) * (v - lo) / (hi - lo);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title});
+  txt(svg, 0, 16, title, {"font-weight": 600});
+  [-0.4, -0.2, 0, 0.2].forEach(t => {
+    el("line", {x1: x(t), y1: top - 10, x2: x(t), y2: H - 24, stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": t === 0 ? 1.5 : 1}, svg);
+    txt(svg, x(t), H - 8, (t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(Math.round(t * 100)), {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12});
+  });
+  C.forEach((c, i) => {
+    const yy = top + i * rowH + 10, d = c[key], [a, b] = c[key + "_ci"], g = el("g", {}, svg);
+    const sig = b < 0 || a > 0;
+    txt(svg, L - 12, yy + 4, LABEL[c.name], {"text-anchor": "end", fill: "var(--text-secondary)"});
+    el("rect", {x: L, y: yy - 16, width: W - L - R, height: rowH - 6, fill: "transparent"}, g);
+    el("line", {x1: x(a), y1: yy, x2: x(b), y2: yy, stroke: "var(--series-1)", "stroke-width": 2, "stroke-linecap": "round"}, g);
+    el("circle", {cx: x(d), cy: yy, r: 5.5, fill: sig ? "var(--series-1)" : "var(--surface-1)", stroke: "var(--series-1)", "stroke-width": 2, class: "mark"}, g);
+    txt(svg, Math.min(x(b) + 8, W - 70), yy - 9, pp(d) + (sig ? " · значимо" : ""), {"font-size": 12, fill: sig ? "var(--text-primary)" : "var(--text-secondary)", "font-weight": sig ? 600 : 400});
+    bindTip(g, () => [[pp(d), "разница с baseline"], [`${pp(a)} … ${pp(b)}`, "95% интервал"], [sig ? "интервал не пересекает ноль" : "в пределах шума", ""]]);
+  });
+  document.getElementById(id).appendChild(svg);
+}
+deltaPlot("deltaTarget", "d_found", "Целевой баг");
+deltaPlot("deltaKnown", "d_known", "Известный баг (целевой или исправленный позже)");
+
+// ---------- numbers table
+(function numTable() {
+  const t = h("table", {}, document.getElementById("numTable"));
+  const head = h("tr", {}, h("thead", {}, t));
+  ["Конфигурация", "Целевой баг", "Известный баг", "Δ известных", "Оценка 0–10", "Ложных / прогон", "Скилл вызван", "$ / прогон", "Время ×"].forEach((c, i) => h("th", {class: i ? "num" : ""}, head, c));
+  const tb = h("tbody", {}, t);
+  DATA.configs.forEach(c => {
+    const r = h("tr", {}, tb);
+    [LABEL[c.name], pct(c.found_strict), pct(c.known_any), c.d_known == null ? "—" : pp(c.d_known), c.quality.toFixed(1), c.fp.toFixed(1),
+     c.name === "baseline" ? "—" : pct(c.skill_use_rate), "$" + c.cost_mean.toFixed(2), c.time_ratio.toFixed(2)].forEach((v, i) => h("td", {class: i ? "num" : ""}, r, v));
+  });
+})();
+
+// ---------- heatmap
+(function heat() {
+  const C = DATA.configs.map(c => c.name), T = DATA.tasks;
+  const W = 960, L = 290, top = 54, cw = (W - L) / C.length, ch = 30, H = top + T.length * ch + 6;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Тепловая карта: сколько из трёх прогонов нашли известный баг, по задачам и конфигурациям"});
+  C.forEach((n, j) => { const lab = LABEL[n], k = lab.length > 12 ? lab.lastIndexOf("-") + 1 : 0; const lines = k ? [lab.slice(0, k), lab.slice(k)] : [lab];
+    lines.forEach((ln, li) => txt(svg, L + j * cw + cw / 2, top - 12 - (lines.length - 1 - li) * 15, ln, {"text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12.5})); });
+  let prev = "";
+  T.forEach((t, i) => {
+    const yy = top + i * ch;
+    if (t.repo !== prev && i) el("line", {x1: 0, y1: yy - 1, x2: W, y2: yy - 1, stroke: "var(--grid)"}, svg);
+    prev = t.repo;
+    txt(svg, 0, yy + 19, t.id, {"font-size": 12.5, class: "mono"});
+    txt(svg, L - 10, yy + 19, t.level, {"text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11.5});
+    C.forEach((n, j) => {
+      const p = t.per[n] || {n: 0, known: 0, target: 0}, k = Math.min(3, p.known);
+      const g = el("g", {}, svg);
+      el("rect", {x: L + j * cw + 1, y: yy + 1, width: cw - 2, height: ch - 2, rx: 4, fill: `var(--ramp-${k})`, class: "mark"}, g);
+      txt(g, L + j * cw + cw / 2, yy + 19, `${p.known}/${p.n}`, {"text-anchor": "middle", fill: `var(--ramp-ink-${k})`, "font-size": 12.5, "font-weight": k ? 600 : 400});
+      bindTip(g, () => [[`${p.known} из ${p.n}`, "нашли известный баг"], [`${p.target} из ${p.n}`, "нашли целевой баг"], [LABEL[n], ""], [t.id, ""]]);
+    });
+  });
+  document.getElementById("heat").appendChild(svg);
+  const lg = document.getElementById("heatLegend");
+  [0, 1, 2, 3].forEach(k => { const s = h("span", {}, lg); h("span", {class: "sw", style: `background:var(--ramp-${k})`}, s); s.appendChild(document.createTextNode(`${k} из 3`)); });
+  h("span", {class: "muted"}, lg, "· справа от названия — уровень подсказки");
+})();
+
+// ---------- task list
+(function taskList() {
+  const t = h("table", {}, document.getElementById("taskList"));
+  const head = h("tr", {}, h("thead", {}, t));
+  ["Задача", "Репозиторий", "Коммит-фикс", "Подсказка", "Симптом"].forEach(c => h("th", {}, head, c));
+  const tb = h("tbody", {}, t);
+  DATA.tasks.forEach(x => { const r = h("tr", {}, tb);
+    h("td", {class: "mono"}, r, x.id); h("td", {}, r, x.repo); h("td", {}, r, x.subject); h("td", {}, r, x.level); h("td", {class: "muted"}, r, x.summary); });
+})();
+
+// ---------- later-fixed bugs
+(function later() {
+  const root = document.getElementById("laterList");
+  DATA.later.forEach(b => {
+    const d = h("details", {}, root), s = h("summary", {}, d);
+    h("span", {class: "s-title"}, s, b.subject || b.commit);
+    h("span", {class: "s-short"}, s, `${b.task.replace(/-[0-9a-f]{10}$/, "")} · нашли ${b.configs.length} из ${DATA.configs.length} конфигураций`);
+    const body = h("div", {class: "body"}, d);
+    const p1 = h("p", {}, body); p1.appendChild(document.createTextNode("Коммит авторов: ")); h("code", {}, p1, b.commit);
+    p1.appendChild(document.createTextNode(` (задача ${b.task})`));
+    h("p", {}, body, "Что изменил коммит, по словам судьи: " + b.how);
+    h("p", {class: "muted"}, body, "Нашли: " + b.configs.map(n => LABEL[n]).join(", "));
+  });
+  const note = h("p", {class: "muted"}, root);
+  note.textContent = "Ещё примерно 0.9 находки на прогон судья считает реальными, но авторы их не исправляли. Это могут быть баги, которые до сих пор есть в проектах, или ошибки судьи.";
+})();
+
+// ---------- costs
+(function costs() {
+  const T = DATA.totals;
+  document.getElementById("costShort").textContent = `$${Math.round(T.agent_cost + T.judge_cost)} на сравнение, плюс подготовка набора`;
+  const body = document.getElementById("costBody"), t = h("table", {}, body), tb = h("tbody", {}, t);
+  [[`Агенты (прогонов: ${T.runs})`, T.agent_cost], [`Судья (оценок: ${T.judgments}, последняя переоценка)`, T.judge_cost]].concat(
+    DATA.configs.map(c => [`  из них ${LABEL[c.name]}`, c.cost_sum])).forEach(([l, v]) => { const r = h("tr", {}, tb); h("td", {}, r, l); h("td", {class: "num"}, r, "$" + v.toFixed(2)); });
+  h("p", {class: "muted"}, body, "Подготовка набора (курация, калибровка подсказок, резерв) стоила ещё около $110. Цены — оценка Claude Code в долларах API, а не счёт по подписке.");
+})();
+
+// ---------- theme toggle
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+});
+</script>
+</body>
+</html>

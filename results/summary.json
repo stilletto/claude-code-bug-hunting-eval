@@ -1,0 +1,1034 @@
+{
+  "summaries": [
+    {
+      "config": "baseline",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.12280701754385964,
+      "found": 0.14035087719298245,
+      "quality": 3.200877192982456,
+      "loc_ok": 0.21052631578947367,
+      "root": 0.12280701754385964,
+      "fix": 0.10526315789473684,
+      "fp": 0.09649122807017543,
+      "valid": 1.2719298245614035,
+      "findings": 1.5263157894736843,
+      "other_fixed": 1.2719298245614035,
+      "off_target": 0.8070175438596491,
+      "fixed_target": 0.12280701754385964,
+      "fixed_other_only": 0.7807017543859649,
+      "harmful": 0.0,
+      "known_any": 0.4473684210526316,
+      "known_other": 0.38596491228070173,
+      "unconfirmed_other": 0.8859649122807017,
+      "known_runs": 57,
+      "known_distinct": 12,
+      "hidden_runs": 57,
+      "hidden_pass": 0.03508771929824561,
+      "target_fixed_verified": 0.03508771929824561,
+      "suite_runs": 48,
+      "suite_broke": 0.0,
+      "clean_fix": 0.041666666666666664,
+      "found_strict_ci": [
+        0.017543859649122806,
+        0.2456140350877193
+      ],
+      "quality_ci": [
+        2.614035087719298,
+        3.869298245614035
+      ],
+      "known_any_ci": [
+        0.25438596491228066,
+        0.631578947368421
+      ],
+      "precision": 0.9137931034482759,
+      "wall_median": 96.54,
+      "wall_mean": 139.5275438596491,
+      "api_s_mean": 60.852964912280704,
+      "cost_mean": 0.4193034701754386,
+      "cost_median": 0.3660352,
+      "cost_sum": 23.9002978,
+      "tok_input": 24.035087719298247,
+      "tok_output": 6227.333333333333,
+      "tok_cache_read": 452341.91228070174,
+      "tok_cache_creation": 25524.035087719298,
+      "tok_total": 484117.3157894737,
+      "turns": 13.035087719298245,
+      "tool_calls": 12.035087719298245,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 0.0,
+      "skills_top": [],
+      "subagent_rate": 0.0,
+      "denials": 0.08771929824561403,
+      "denied_tools": [
+        [
+          "Bash",
+          5
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 7.63379609437335
+    },
+    {
+      "config": "procedural-skill",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.07017543859649122,
+      "found": 0.07894736842105263,
+      "quality": 2.743859649122807,
+      "loc_ok": 0.11403508771929824,
+      "root": 0.07017543859649122,
+      "fix": 0.07894736842105263,
+      "fp": 0.07894736842105263,
+      "valid": 1.2017543859649122,
+      "findings": 1.368421052631579,
+      "other_fixed": 1.1929824561403508,
+      "off_target": 0.7631578947368421,
+      "fixed_target": 0.07017543859649122,
+      "fixed_other_only": 0.7631578947368421,
+      "harmful": 0.0,
+      "known_any": 0.3333333333333333,
+      "known_other": 0.32456140350877194,
+      "unconfirmed_other": 0.8771929824561403,
+      "known_runs": 57,
+      "known_distinct": 10,
+      "hidden_runs": 57,
+      "hidden_pass": 0.03508771929824561,
+      "target_fixed_verified": 0.03508771929824561,
+      "suite_runs": 43,
+      "suite_broke": 0.0,
+      "clean_fix": 0.046511627906976744,
+      "found_strict_ci": [
+        0.0,
+        0.15789473684210525
+      ],
+      "quality_ci": [
+        2.235087719298246,
+        3.382456140350877
+      ],
+      "known_any_ci": [
+        0.15789473684210525,
+        0.5175438596491229
+      ],
+      "precision": 0.9294871794871795,
+      "wall_median": 101.4,
+      "wall_mean": 153.3857894736842,
+      "api_s_mean": 69.59038596491229,
+      "cost_mean": 0.4734572035087719,
+      "cost_median": 0.4007266,
+      "cost_sum": 26.9870606,
+      "tok_input": 26.80701754385965,
+      "tok_output": 7040.175438596491,
+      "tok_cache_read": 527441.1052631579,
+      "tok_cache_creation": 28382.280701754386,
+      "tok_total": 562890.3684210526,
+      "turns": 16.350877192982455,
+      "tool_calls": 14.473684210526315,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 0.8421052631578947,
+      "skills_top": [
+        [
+          "eval-procedural-skill:verify-before-reporting",
+          48
+        ]
+      ],
+      "subagent_rate": 0.0,
+      "denials": 0.2807017543859649,
+      "denied_tools": [
+        [
+          "Bash",
+          11
+        ],
+        [
+          "Monitor",
+          1
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "eval-procedural-skill:verify-before-reporting",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs",
+          "eval-procedural-skill"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 5.795369948515253
+    },
+    {
+      "config": "edge-case-skill",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.14035087719298245,
+      "found": 0.15789473684210525,
+      "quality": 3.2017543859649122,
+      "loc_ok": 0.19298245614035087,
+      "root": 0.14035087719298245,
+      "fix": 0.12280701754385964,
+      "fp": 0.07017543859649122,
+      "valid": 1.1578947368421053,
+      "findings": 1.4035087719298245,
+      "other_fixed": 1.1578947368421053,
+      "off_target": 0.7807017543859649,
+      "fixed_target": 0.14035087719298245,
+      "fixed_other_only": 0.7543859649122807,
+      "harmful": 0.0,
+      "known_any": 0.32456140350877194,
+      "known_other": 0.24561403508771928,
+      "unconfirmed_other": 0.9122807017543859,
+      "known_runs": 57,
+      "known_distinct": 7,
+      "hidden_runs": 57,
+      "hidden_pass": 0.07017543859649122,
+      "target_fixed_verified": 0.07017543859649122,
+      "suite_runs": 47,
+      "suite_broke": 0.0,
+      "clean_fix": 0.0851063829787234,
+      "found_strict_ci": [
+        0.017543859649122806,
+        0.2807017543859649
+      ],
+      "quality_ci": [
+        2.508771929824561,
+        4.017543859649122
+      ],
+      "known_any_ci": [
+        0.14035087719298245,
+        0.5263157894736842
+      ],
+      "precision": 0.925,
+      "wall_median": 91.3,
+      "wall_mean": 134.44245614035088,
+      "api_s_mean": 60.860561403508775,
+      "cost_mean": 0.4305761157894737,
+      "cost_median": 0.3882736,
+      "cost_sum": 24.5428386,
+      "tok_input": 24.035087719298247,
+      "tok_output": 6123.894736842105,
+      "tok_cache_read": 460129.0,
+      "tok_cache_creation": 26997.035087719298,
+      "tok_total": 493273.9649122807,
+      "turns": 14.842105263157896,
+      "tool_calls": 12.912280701754385,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 0.8771929824561403,
+      "skills_top": [
+        [
+          "eval-edge-case-skill:edge-case-hunt",
+          50
+        ]
+      ],
+      "subagent_rate": 0.0,
+      "denials": 0.07017543859649122,
+      "denied_tools": [
+        [
+          "Bash",
+          4
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "eval-edge-case-skill:edge-case-hunt",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs",
+          "eval-edge-case-skill"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 7.435977678637385
+    },
+    {
+      "config": "bmad",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.07017543859649122,
+      "found": 0.09649122807017543,
+      "quality": 2.975438596491228,
+      "loc_ok": 0.15789473684210525,
+      "root": 0.07017543859649122,
+      "fix": 0.07017543859649122,
+      "fp": 0.07017543859649122,
+      "valid": 1.368421052631579,
+      "findings": 1.5614035087719298,
+      "other_fixed": 1.368421052631579,
+      "off_target": 0.8245614035087719,
+      "fixed_target": 0.07017543859649122,
+      "fixed_other_only": 0.8070175438596491,
+      "harmful": 0.0,
+      "known_any": 0.4298245614035088,
+      "known_other": 0.40350877192982454,
+      "unconfirmed_other": 0.9649122807017544,
+      "known_runs": 57,
+      "known_distinct": 11,
+      "hidden_runs": 57,
+      "hidden_pass": 0.03508771929824561,
+      "target_fixed_verified": 0.03508771929824561,
+      "suite_runs": 45,
+      "suite_broke": 0.0,
+      "clean_fix": 0.044444444444444446,
+      "found_strict_ci": [
+        0.0,
+        0.15789473684210525
+      ],
+      "quality_ci": [
+        2.604385964912281,
+        3.3877192982456137
+      ],
+      "known_any_ci": [
+        0.22807017543859648,
+        0.6228070175438597
+      ],
+      "precision": 0.9213483146067416,
+      "wall_median": 127.9,
+      "wall_mean": 158.0756140350877,
+      "api_s_mean": 85.20840350877192,
+      "cost_mean": 0.6310935228070176,
+      "cost_median": 0.51774,
+      "cost_sum": 35.9723308,
+      "tok_input": 31.403508771929825,
+      "tok_output": 8643.070175438597,
+      "tok_cache_read": 694724.3684210526,
+      "tok_cache_creation": 41758.94736842105,
+      "tok_total": 745157.7894736842,
+      "turns": 18.017543859649123,
+      "tool_calls": 17.228070175438596,
+      "subagent_tool_calls": 1.263157894736842,
+      "skill_use_rate": 1.0,
+      "skills_top": [
+        [
+          "bmad-review",
+          57
+        ]
+      ],
+      "subagent_rate": 0.07017543859649122,
+      "denials": 0.17543859649122806,
+      "denied_tools": [
+        [
+          "Bash",
+          10
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "bmad",
+          "bmad-advanced-elicitation",
+          "bmad-agent-analyst",
+          "bmad-agent-architect",
+          "bmad-agent-dev",
+          "bmad-agent-pm",
+          "bmad-agent-po",
+          "bmad-agent-ux-designer",
+          "bmad-brainstorming",
+          "bmad-build",
+          "bmad-build-auto",
+          "bmad-code-review",
+          "bmad-customize",
+          "bmad-deep-recon",
+          "bmad-facilitate",
+          "bmad-forge-idea",
+          "bmad-ingest",
+          "bmad-party-mode",
+          "bmad-project-context",
+          "bmad-qa-generate-e2e-tests",
+          "bmad-retrospective",
+          "bmad-review",
+          "bmad-shard-pro",
+          "bmad-walkthrough",
+          "bmod-core-tools",
+          "bmod-method",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 4.714734803895443
+    },
+    {
+      "config": "region-skill",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.08771929824561403,
+      "found": 0.12280701754385964,
+      "quality": 3.1140350877192984,
+      "loc_ok": 0.18421052631578946,
+      "root": 0.10526315789473684,
+      "fix": 0.10526315789473684,
+      "fp": 0.06140350877192982,
+      "valid": 1.3070175438596492,
+      "findings": 1.5175438596491229,
+      "other_fixed": 1.3070175438596492,
+      "off_target": 0.8596491228070176,
+      "fixed_target": 0.08771929824561403,
+      "fixed_other_only": 0.8157894736842105,
+      "harmful": 0.0,
+      "known_any": 0.3508771929824561,
+      "known_other": 0.3684210526315789,
+      "unconfirmed_other": 0.9385964912280702,
+      "known_runs": 57,
+      "known_distinct": 11,
+      "hidden_runs": 57,
+      "hidden_pass": 0.07017543859649122,
+      "target_fixed_verified": 0.07017543859649122,
+      "suite_runs": 48,
+      "suite_broke": 0.0,
+      "clean_fix": 0.08333333333333333,
+      "found_strict_ci": [
+        0.0,
+        0.19298245614035087
+      ],
+      "quality_ci": [
+        2.6271929824561404,
+        3.736842105263158
+      ],
+      "known_any_ci": [
+        0.15789473684210525,
+        0.543859649122807
+      ],
+      "precision": 0.9190751445086706,
+      "wall_median": 135.79,
+      "wall_mean": 153.16105263157894,
+      "api_s_mean": 69.24298245614035,
+      "cost_mean": 0.4762796,
+      "cost_median": 0.4368302000000001,
+      "cost_sum": 27.1479372,
+      "tok_input": 26.666666666666668,
+      "tok_output": 6707.701754385965,
+      "tok_cache_read": 510284.1403508772,
+      "tok_cache_creation": 30074.719298245614,
+      "tok_total": 547093.2280701754,
+      "turns": 15.719298245614034,
+      "tool_calls": 13.666666666666666,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 1.0,
+      "skills_top": [
+        [
+          "eval-region-skill:analyzing-by-region",
+          57
+        ]
+      ],
+      "subagent_rate": 0.017543859649122806,
+      "denials": 0.12280701754385964,
+      "denied_tools": [
+        [
+          "Bash",
+          7
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "eval-region-skill:analyzing-by-region",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs",
+          "eval-region-skill"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 6.53824998534327
+    },
+    {
+      "config": "diagnosing-bugs",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.05263157894736842,
+      "found": 0.08771929824561403,
+      "quality": 2.9473684210526314,
+      "loc_ok": 0.14035087719298245,
+      "root": 0.07017543859649122,
+      "fix": 0.07894736842105263,
+      "fp": 0.017543859649122806,
+      "valid": 1.0526315789473684,
+      "findings": 1.1929824561403508,
+      "other_fixed": 1.0526315789473684,
+      "off_target": 0.8070175438596491,
+      "fixed_target": 0.07017543859649122,
+      "fixed_other_only": 0.7894736842105263,
+      "harmful": 0.0,
+      "known_any": 0.2982456140350877,
+      "known_other": 0.24561403508771928,
+      "unconfirmed_other": 0.8070175438596491,
+      "known_runs": 57,
+      "known_distinct": 8,
+      "hidden_runs": 57,
+      "hidden_pass": 0.03508771929824561,
+      "target_fixed_verified": 0.03508771929824561,
+      "suite_runs": 44,
+      "suite_broke": 0.0,
+      "clean_fix": 0.045454545454545456,
+      "found_strict_ci": [
+        0.0,
+        0.14035087719298245
+      ],
+      "quality_ci": [
+        2.5833333333333335,
+        3.486842105263158
+      ],
+      "known_any_ci": [
+        0.12280701754385963,
+        0.47368421052631576
+      ],
+      "precision": 0.9264705882352942,
+      "wall_median": 110.53,
+      "wall_mean": 150.89491228070176,
+      "api_s_mean": 64.49915789473684,
+      "cost_mean": 0.46481533333333336,
+      "cost_median": 0.4207932,
+      "cost_sum": 26.494474,
+      "tok_input": 25.859649122807017,
+      "tok_output": 6402.596491228071,
+      "tok_cache_read": 526065.4385964912,
+      "tok_cache_creation": 28930.859649122805,
+      "tok_total": 561424.754385965,
+      "turns": 16.140350877192983,
+      "tool_calls": 14.12280701754386,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 1.0,
+      "skills_top": [
+        [
+          "eval-diagnosing-bugs:diagnosing-bugs",
+          57
+        ]
+      ],
+      "subagent_rate": 0.0,
+      "denials": 0.14035087719298245,
+      "denied_tools": [
+        [
+          "Bash",
+          8
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "eval-diagnosing-bugs:diagnosing-bugs",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs",
+          "eval-diagnosing-bugs"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 6.340944907983452
+    },
+    {
+      "config": "systematic-debugging",
+      "runs_total": 57,
+      "runs_scored": 57,
+      "errors": 0,
+      "timeouts": 0,
+      "unjudged": 0,
+      "tasks": 19,
+      "found_strict": 0.05263157894736842,
+      "found": 0.07894736842105263,
+      "quality": 2.704385964912281,
+      "loc_ok": 0.15789473684210525,
+      "root": 0.05263157894736842,
+      "fix": 0.05701754385964912,
+      "fp": 0.09649122807017543,
+      "valid": 1.131578947368421,
+      "findings": 1.3333333333333333,
+      "other_fixed": 1.1228070175438596,
+      "off_target": 0.7631578947368421,
+      "fixed_target": 0.05263157894736842,
+      "fixed_other_only": 0.7631578947368421,
+      "harmful": 0.0,
+      "known_any": 0.2982456140350877,
+      "known_other": 0.24561403508771928,
+      "unconfirmed_other": 0.8859649122807017,
+      "known_runs": 57,
+      "known_distinct": 7,
+      "hidden_runs": 57,
+      "hidden_pass": 0.017543859649122806,
+      "target_fixed_verified": 0.017543859649122806,
+      "suite_runs": 45,
+      "suite_broke": 0.0,
+      "clean_fix": 0.022222222222222223,
+      "found_strict_ci": [
+        0.0,
+        0.15789473684210525
+      ],
+      "quality_ci": [
+        2.2771929824561403,
+        3.3885964912280704
+      ],
+      "known_any_ci": [
+        0.12280701754385963,
+        0.4912280701754386
+      ],
+      "precision": 0.8881578947368421,
+      "wall_median": 128.71,
+      "wall_mean": 4645.7970175438595,
+      "api_s_mean": 70.15870175438596,
+      "cost_mean": 0.48852807719298247,
+      "cost_median": 0.4414282000000001,
+      "cost_sum": 27.8461004,
+      "tok_input": 24.666666666666668,
+      "tok_output": 6092.6140350877195,
+      "tok_cache_read": 496721.43859649124,
+      "tok_cache_creation": 33404.10526315789,
+      "tok_total": 536242.8245614035,
+      "turns": 15.157894736842104,
+      "tool_calls": 13.157894736842104,
+      "subagent_tool_calls": 0.0,
+      "skill_use_rate": 1.0,
+      "skills_top": [
+        [
+          "eval-systematic-debugging:systematic-debugging",
+          57
+        ]
+      ],
+      "subagent_rate": 0.0,
+      "denials": 0.07017543859649122,
+      "denied_tools": [
+        [
+          "Bash",
+          4
+        ]
+      ],
+      "loaded": {
+        "skills": [
+          "batch",
+          "claude-api",
+          "code-review",
+          "dataviz",
+          "debug",
+          "deep-research",
+          "design",
+          "design-sync",
+          "doctor",
+          "eval-systematic-debugging:systematic-debugging",
+          "fewer-permission-prompts",
+          "loop",
+          "plugin-authoring",
+          "run",
+          "run-skill-generator",
+          "simplify",
+          "update-config",
+          "verify",
+          "workflow-authoring"
+        ],
+        "plugins": [
+          "cc-plugin-agents-md",
+          "cc-plugin-plugin-authoring",
+          "cc-plugin-privacy",
+          "cc-plugin-telemetry",
+          "cc-plugin-verbs",
+          "eval-systematic-debugging"
+        ],
+        "mcp_servers": [],
+        "agents": [
+          "Explore",
+          "Plan",
+          "claude",
+          "general-purpose",
+          "statusline-setup"
+        ],
+        "model": [
+          "claude-opus-5-5"
+        ]
+      },
+      "quality_per_dollar": 5.535784105698334
+    }
+  ],
+  "comparisons": [
+    {
+      "config": "procedural-skill",
+      "tasks_compared": 19,
+      "d_quality": -0.45701754385964916,
+      "d_quality_ci": [
+        -1.0956140350877193,
+        -0.0008771929824562307
+      ],
+      "d_found": -0.061403508771929814,
+      "d_found_ci": [
+        -0.19298245614035087,
+        0.017543859649122816
+      ],
+      "d_known": -0.11403508771929824,
+      "d_known_ci": [
+        -0.2631578947368421,
+        0.0
+      ],
+      "known_tasks": 19,
+      "wins": 1,
+      "ties": 13,
+      "losses": 5,
+      "sign_p": 0.21875,
+      "rank_win_rate": 0.5517241379310345,
+      "rank_pairs": 116,
+      "cost_ratio": 1.1291516459681936,
+      "time_ratio": 1.050341827221877,
+      "tokens_ratio": 1.162714800860035
+    },
+    {
+      "config": "edge-case-skill",
+      "tasks_compared": 19,
+      "d_quality": 0.0008771929824561489,
+      "d_quality_ci": [
+        -0.3289473684210526,
+        0.34035087719298235
+      ],
+      "d_found": 0.017543859649122806,
+      "d_found_ci": [
+        -0.03508771929824562,
+        0.07017543859649124
+      ],
+      "d_known": -0.12280701754385966,
+      "d_known_ci": [
+        -0.22807017543859648,
+        -0.03508771929824561
+      ],
+      "known_tasks": 19,
+      "wins": 2,
+      "ties": 13,
+      "losses": 4,
+      "sign_p": 0.6875,
+      "rank_win_rate": 0.5420560747663551,
+      "rank_pairs": 107,
+      "cost_ratio": 1.0268842173171582,
+      "time_ratio": 0.9457219805262067,
+      "tokens_ratio": 1.018914111981049
+    },
+    {
+      "config": "bmad",
+      "tasks_compared": 19,
+      "d_quality": -0.22543859649122808,
+      "d_quality_ci": [
+        -0.7552631578947369,
+        0.22105263157894733
+      ],
+      "d_found": -0.043859649122807015,
+      "d_found_ci": [
+        -0.14035087719298245,
+        0.03508771929824561
+      ],
+      "d_known": -0.017543859649122806,
+      "d_known_ci": [
+        -0.08771929824561403,
+        0.03508771929824562
+      ],
+      "known_tasks": 19,
+      "wins": 3,
+      "ties": 13,
+      "losses": 3,
+      "sign_p": 1.0,
+      "rank_win_rate": 0.5727272727272728,
+      "rank_pairs": 110,
+      "cost_ratio": 1.5050996895946627,
+      "time_ratio": 1.3248394447897245,
+      "tokens_ratio": 1.5392091238432961
+    },
+    {
+      "config": "region-skill",
+      "tasks_compared": 19,
+      "d_quality": -0.08684210526315787,
+      "d_quality_ci": [
+        -0.7710526315789473,
+        0.41052631578947363
+      ],
+      "d_found": -0.01754385964912281,
+      "d_found_ci": [
+        -0.15789473684210525,
+        0.07894736842105263
+      ],
+      "d_known": -0.09649122807017543,
+      "d_known_ci": [
+        -0.23684210526315788,
+        0.017543859649122803
+      ],
+      "known_tasks": 19,
+      "wins": 5,
+      "ties": 11,
+      "losses": 3,
+      "sign_p": 0.7265625,
+      "rank_win_rate": 0.5462962962962963,
+      "rank_pairs": 108,
+      "cost_ratio": 1.1358828005900412,
+      "time_ratio": 1.4065672260203024,
+      "tokens_ratio": 1.1300839904435225
+    },
+    {
+      "config": "diagnosing-bugs",
+      "tasks_compared": 19,
+      "d_quality": -0.2535087719298246,
+      "d_quality_ci": [
+        -0.905263157894737,
+        0.2833333333333333
+      ],
+      "d_found": -0.05263157894736842,
+      "d_found_ci": [
+        -0.17543859649122806,
+        0.03508771929824561
+      ],
+      "d_known": -0.14912280701754388,
+      "d_known_ci": [
+        -0.2894736842105263,
+        -0.043859649122807015
+      ],
+      "known_tasks": 19,
+      "wins": 2,
+      "ties": 14,
+      "losses": 3,
+      "sign_p": 1.0,
+      "rank_win_rate": 0.5904761904761905,
+      "rank_pairs": 105,
+      "cost_ratio": 1.1085415847830984,
+      "time_ratio": 1.1449140252744976,
+      "tokens_ratio": 1.1596874064924165
+    },
+    {
+      "config": "systematic-debugging",
+      "tasks_compared": 19,
+      "d_quality": -0.4964912280701754,
+      "d_quality_ci": [
+        -1.1824561403508773,
+        0.0157894736842106
+      ],
+      "d_found": -0.061403508771929814,
+      "d_found_ci": [
+        -0.19298245614035087,
+        0.03508771929824562
+      ],
+      "d_known": -0.14912280701754388,
+      "d_known_ci": [
+        -0.2982456140350877,
+        -0.02631578947368421
+      ],
+      "known_tasks": 19,
+      "wins": 1,
+      "ties": 12,
+      "losses": 6,
+      "sign_p": 0.125,
+      "rank_win_rate": 0.48717948717948717,
+      "rank_pairs": 117,
+      "cost_ratio": 1.1650942859799847,
+      "time_ratio": 1.333229749326704,
+      "tokens_ratio": 1.1076712339589139
+    }
+  ]
+}
